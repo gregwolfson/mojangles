@@ -67,10 +67,11 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .phone { position: relative; flex-shrink: 0; width: 390px; height: min(844px, calc(100vh - 40px)); background: var(--ground); overflow: hidden; border-radius: 30px; }
 @media (max-width: 520px) {
   .stage { flex-direction: column; align-items: stretch; gap: 0; padding: 0; }
-  html, body { background: #103F3A; overflow: hidden; }
+  html { background: #103F3A; }
+  html, body { overflow: hidden; }
+  body { background: transparent; }
   .phone { position: fixed; inset: 0; width: auto; height: auto; border-radius: 0; }
 }
-.phone::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: env(safe-area-inset-top, 0px); background: #103F3A; z-index: 5; }
 .app { position: absolute; inset: 0; box-sizing: border-box; padding-top: calc(14px + env(safe-area-inset-top, 0px)); padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
 .bar { height: 40px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; }
 .bar h1 { flex-grow: 1; margin: 0; font-size: 17px; font-weight: 700; }
@@ -622,13 +623,24 @@ function placeTour() {
   else if (top >= ch + 20) card.style.top = (top - ch - 10) + 'px';
   else card.style.top = Math.max(10, p.height - ch - 16) + 'px';
 }
+/* The phone's status bar takes its colour from the page: dark green on the splash, the light screen colour everywhere else. */
+function tint() {
+  const c = S.screen === 'title' ? '#103F3A' : '#D1E8EE';
+  document.documentElement.style.backgroundColor = c;
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = c;
+}
 function render() {
+  tint();
   phone.innerHTML = VIEWS[S.screen]() + vOverlay();
   fitAll(); placeTour();
 }
 const touched = () => { S.win = null; S.open = false; };
 const A = {
-  start() { S.screen = 'pad'; },
+  start() {
+    // An iPhone home-screen app fixes its status-bar colour from the first screen drawn. Reloading straight into the app gives the light bar.
+    if (navigator.standalone === true) { try { sessionStorage.setItem('mj-skip-splash', '1'); location.reload(); return; } catch (e) {} }
+    S.screen = 'pad';
+  },
   kind(d) { S.P.kind = d.k; S.P.key = null; if (d.k === 'chow' && (S.P.suit === 'w' || S.P.suit === 'g')) S.P.suit = 'c'; },
   suit(d) { S.P.suit = d.s; S.P.key = null; },
   conc(d) { S.P.conc = d.v === '1'; },
@@ -683,6 +695,7 @@ phone.addEventListener('click', e => {
 window.addEventListener('resize', () => { fitAll(); placeTour(); });
 function start(data) {
   if (data && data.S) S = data.S;
+  try { if (sessionStorage.getItem('mj-skip-splash')) { sessionStorage.removeItem('mj-skip-splash'); S.screen = 'pad'; } } catch (e) {}
   render();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitAll(); placeTour(); });
 }

@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mojangles">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* Mojangles: Taiwanese mahjong score calculator. On a phone the app fills the screen; on a computer it sits in a phone-sized frame. Every colour is a token on :root. */
@@ -71,7 +71,7 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .phone { position: fixed; inset: 0; width: auto; height: auto; border-radius: 0; }
 }
 .phone::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: env(safe-area-inset-top, 0px); background: #103F3A; z-index: 5; }
-.app { height: 100%; box-sizing: border-box; padding-top: calc(14px + env(safe-area-inset-top, 0px)); padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.app { position: absolute; inset: 0; box-sizing: border-box; padding-top: calc(14px + env(safe-area-inset-top, 0px)); padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
 .bar { height: 40px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; }
 .bar h1 { flex-grow: 1; margin: 0; font-size: 17px; font-weight: 700; }
 .rb { width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: 50%; background: var(--card); display: flex; align-items: center; justify-content: center; padding: 0; }
@@ -233,7 +233,7 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .tour .ft { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
 .tour .ft button { height: 42px; border: 0; border-radius: 21px; padding: 0 20px; font-size: 14px; font-weight: 700; background: transparent; }
 .tour .ft button.k { background: var(--cta); color: var(--cta-ink); }
-.title { position: relative; height: 100%; width: 100%; border: 0; padding: 0; background: #103F3A; display: block; }
+.title { position: absolute; inset: 0; height: 100%; width: 100%; border: 0; padding: 0; background: #103F3A; display: block; }
 .title svg { display: block; }
 .title small { position: absolute; left: 0; right: 0; bottom: calc(34px + env(safe-area-inset-bottom, 0px)); text-align: center; font-size: 13px; color: #B7D5C2; letter-spacing: .04em; }
 

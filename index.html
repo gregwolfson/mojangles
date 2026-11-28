@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#103F3A">
+<title>Mojangles</title>
+<meta name="description" content="Taiwanese mahjong score calculator">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mojangles">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Mojangles: Taiwanese mahjong score calculator. On a phone the app fills the screen; on a computer it sits in a phone-sized frame. Every colour is a token on :root. */
+:root {
+  --desk: #1C435D;
+  --ground: #D1E8EE;
+  --card: #FFFDF7;
+  --inset: #ECF5F7;
+  --line: #D1E8EE;
+  --ink: #18211F;
+  --ink2: #5E6C67;
+  --cta: #247B68;
+  --cta-ink: #FFFDF7;
+  --danger: #B5503F;
+  --danger-ink: #FFFDF7;
+  --key: #FFFDF7;
+  --key-ink: #18211F;
+  --sel: #18594E;
+  --sel-ink: #FFFDF7;
+  --key-off: #E1E6E3;
+  --key-off-ink: #93A09B;
+  --seg: #ECF5F7;
+  --suit-c: #B5503F;
+  --suit-d: #316B87;
+  --suit-b: #247B68;
+  --suit-w: #A9853D;
+  --suit-g: #A9853D;
+  --tile: #FFFDF7;
+  --tile-line: #18211F;
+  --tile-c: #B5503F;
+  --tile-d: #316B87;
+  --tile-b: #247B68;
+  --tile-h: #A9853D;
+  --conc: #ACD3DF;
+  --pend: #F7EED9;
+  --pend-line: #A9853D;
+  --won: #C7A45C;
+  --won-ink: #FFFDF7;
+  --dark: #316B87;
+  --dark-ink: #FFFDF7;
+  --hero: #1C435D;
+  --sw-off: #C3CCC8;
+  --scrim: rgba(28, 67, 93, .55); --spot: rgba(14, 34, 48, .7);
+  --font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+html, body { height: 100%; }
+body { background: var(--desk); color: var(--ink); font-family: var(--font); }
+.stage { min-height: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 28px; padding-block: 20px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+button { font-family: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button:disabled { cursor: default; }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.phone { position: relative; flex-shrink: 0; width: 390px; height: min(844px, calc(100vh - 40px)); background: var(--ground); overflow: hidden; border-radius: 30px; }
+@media (max-width: 520px) {
+  .stage { flex-direction: column; align-items: stretch; gap: 0; padding: 0; }
+  .phone { width: 100%; height: 100vh; height: 100svh; border-radius: 0; }
+}
+.phone::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: env(safe-area-inset-top, 0px); background: #103F3A; z-index: 5; }
+.app { height: 100%; box-sizing: border-box; padding-top: calc(14px + env(safe-area-inset-top, 0px)); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.bar { height: 40px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; }
+.bar h1 { flex-grow: 1; margin: 0; font-size: 17px; font-weight: 700; }
+.rb { width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: 50%; background: var(--card); display: flex; align-items: center; justify-content: center; padding: 0; }
+.rb.i { font: italic 700 17px Georgia, serif; }
+.card { box-sizing: border-box; background: var(--card); border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.cap { font-size: 13px; font-weight: 600; color: var(--ink2); }
+.cta { height: 52px; flex-shrink: 0; border: 0; border-radius: 26px; background: var(--cta); color: var(--cta-ink); font-size: 16px; font-weight: 700; }
+.cta:disabled { background: var(--key-off); color: var(--key-off-ink); }
+.cta.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
+.grow { flex: 1 1 0; min-height: 0; }
+.card.grow { flex: 1 0 auto; }
+.hand.grow { min-height: 112px; }
+.cells.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cells.lg .b { font-size: 34px; line-height: 1.15; }
+.cells.sub .b { font-size: 26px; }
+.hero .who { font-size: 14px; font-weight: 600; line-height: 1.35; margin-top: 4px; }
+
+.hand { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px; overflow: hidden; font-size: 40px; }
+.chip { display: flex; gap: .1em; padding: .15em; border: 0; border-radius: .32em; background: transparent; font-size: inherit; }
+.chip.conc { background: var(--conc); }
+.chip.new { background: var(--pend); box-shadow: inset 0 0 0 1.5px var(--pend-line); }
+.chip.faint { opacity: .4; }
+.t { width: 1em; height: 1.35em; box-sizing: border-box; border: 1.5px solid var(--tile-line); border-radius: .17em; background: var(--tile); color: var(--tile-line); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; font-weight: 700; padding: 0; font-size: inherit; }
+.t .n { font-size: .52em; }
+.t.h .n { font-size: .65em; }
+.t .wan { font-size: .35em; font-weight: 500; font-style: normal; }
+.t svg.dot { width: .37em; height: .37em; margin-top: .07em; }
+.t svg.bam { width: .58em; height: .29em; margin-top: .07em; }
+.t.s-c { color: var(--tile-c); }
+.t.s-d { color: var(--tile-d); }
+.t.s-b { color: var(--tile-b); }
+.t.s-h { color: var(--tile-h); }
+.t.dash { border-style: dashed; border-color: var(--pend-line); color: var(--pend-line); }
+.t.won { background: var(--won); color: var(--won-ink); }
+
+.tray { flex: 1 1 0; min-height: 150px; background: var(--card); border-radius: 22px; padding: 12px; box-sizing: border-box; }
+.empty { font-size: 14px; color: var(--ink2); line-height: 1.45; padding: 4px; }
+.dim { opacity: .35; pointer-events: none; }
+.padctl { display: flex; flex-direction: column; gap: 8px; flex: 0 1 404px; min-height: 300px; }
+.seg { height: 44px; flex-shrink: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; box-sizing: border-box; border-radius: 22px; background: var(--seg); }
+.seg.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seg button { border: 0; border-radius: 18px; background: transparent; font-size: 14px; font-weight: 600; padding: 0 4px; }
+.seg button.on { background: var(--sel); color: var(--sel-ink); }
+.seg button:disabled { color: var(--key-off-ink); }
+.types { height: 52px; flex-shrink: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.key { position: relative; border: 0; border-radius: 16px; background: var(--key); color: var(--key-ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; min-height: 0; }
+.key.on { background: var(--sel); color: var(--sel-ink); }
+.key:disabled { background: var(--key-off); color: var(--key-off-ink); }
+.key:active:not(:disabled) { filter: brightness(.9); }
+.key .lbl { font-size: 9px; font-weight: 600; letter-spacing: .02em; }
+.mini { display: flex; gap: 3px; }
+.mini i { width: 13px; height: 18px; box-sizing: border-box; border-radius: 3px; background: currentColor; font: 700 10px var(--font); display: flex; align-items: center; justify-content: center; }
+.mini.out i { background: transparent; border: 1.5px solid currentColor; }
+.keys { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; }
+.suits { display: grid; grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.suits .key { font-size: 25px; font-weight: 700; line-height: 1; }
+.key:not(.on):not(:disabled) .sg-c { color: var(--suit-c); }
+.key:not(.on):not(:disabled) .sg-d { color: var(--suit-d); }
+.key:not(.on):not(:disabled) .sg-b { color: var(--suit-b); }
+.key:not(.on):not(:disabled) .sg-w { color: var(--suit-w); }
+.key:not(.on):not(:disabled) .sg-g { color: var(--suit-g); }
+.sg { display: flex; }
+.corner { position: absolute; left: 10px; top: 7px; font-size: 12px; font-weight: 700; line-height: 1; }
+.grid { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.grid.w { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.grid.g { grid-template-columns: minmax(0, 1fr); }
+.grid .key { border-radius: 20px; font-size: 30px; font-weight: 700; }
+.grid.w .key { font-size: 44px; }
+.grid.g .key { font-size: 36px; }
+.grid .key small { font-size: 10px; font-weight: 500; letter-spacing: .12em; }
+.grid .corner { left: 14px; top: 10px; font-size: 14px; }
+
+.status { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--inset); font-size: 14px; line-height: 1.35; flex-shrink: 0; }
+.status .t { font-size: 22px; flex-shrink: 0; }
+.flw { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; height: 44px; }
+.flw button { border: 0; border-radius: 14px; background: var(--inset); font-size: 16px; font-weight: 700; padding: 0; }
+.flw button.on { background: var(--sel); color: var(--sel-ink); }
+.opt { height: 46px; border: 0; border-radius: 14px; background: var(--inset); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 14px; font-weight: 600; text-align: left; }
+.opt .box { width: 20px; height: 20px; box-sizing: border-box; border: 1.5px solid var(--ink2); border-radius: 50%; flex-shrink: 0; }
+.opt.on { background: var(--sel); color: var(--sel-ink); }
+.opt.on .box { background: var(--sel-ink); border-color: var(--sel-ink); box-shadow: inset 0 0 0 4px var(--sel); }
+.step { display: flex; align-items: center; gap: 12px; }
+.step button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--inset); font-size: 24px; font-weight: 500; padding: 0; }
+.step button:disabled { color: var(--key-off-ink); }
+.step .v { width: 40px; text-align: center; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.step .side { margin-left: auto; text-align: right; font-size: 13px; line-height: 1.35; color: var(--ink2); }
+.step .side b { display: block; font-size: 15px; color: var(--ink); }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.kv span:first-child { color: var(--ink2); }
+.kv span:last-child { font-weight: 700; text-align: right; }
+.hero { display: flex; align-items: center; gap: 16px; }
+.hero .big { font-size: 84px; font-weight: 700; line-height: 1; letter-spacing: -3px; font-variant-numeric: tabular-nums; color: var(--hero); }
+.hero .u { font-size: 20px; font-weight: 700; }
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pts { font-size: .34em; letter-spacing: 0; margin-left: .22em; font-weight: 700; }
+.cell .pts { font-size: .45em; }
+.duo .big { font-size: 60px; font-weight: 700; line-height: 1; letter-spacing: -2px; font-variant-numeric: tabular-nums; color: var(--hero); }
+.duo .who { font-size: 14px; font-weight: 600; line-height: 1.35; margin-top: 6px; }
+.hero .s { font-size: 13px; line-height: 1.35; color: var(--ink2); margin-top: 4px; }
+.cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cell { padding: 10px; border-radius: 14px; background: var(--inset); }
+.cell.k { background: var(--dark); color: var(--dark-ink); }
+.cell .a { font-size: 12px; font-weight: 500; line-height: 1.3; }
+.cell .b { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cell .c { font-size: 11px; color: var(--ink2); }
+.cell.k .c { color: var(--dark-ink); }
+.paybar { padding: 12px 16px; border-radius: 14px; background: var(--dark); color: var(--dark-ink); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.paybar .a { font-size: 15px; font-weight: 700; }
+.paybar .c { font-size: 12px; line-height: 1.35; margin-top: 3px; }
+.paybar .b { font-size: 36px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.lines { gap: 0; }
+.ln { min-height: 42px; flex-shrink: 0; border: 0; border-top: 1px solid var(--line); background: transparent; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0; font-size: 14px; text-align: left; }
+.ln b { font-weight: 700; }
+.ln em { font-style: normal; color: var(--ink2); }
+.ln .p { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tot { min-height: 46px; flex-shrink: 0; border-top: 2px solid var(--ink); display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 700; }
+.tot span:last-child { font-size: 20px; }
+.skip { margin-top: 8px; border-radius: 14px; background: var(--inset); padding: 0 12px; flex-shrink: 0; }
+.skip > button { width: 100%; height: 42px; border: 0; background: transparent; display: flex; align-items: center; justify-content: space-between; padding: 0; font-size: 13px; font-weight: 700; }
+.skip .row { min-height: 40px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--ink2); padding: 4px 0; }
+.skip .row s { font-weight: 700; }
+.note { margin-top: 10px; font-size: 12px; line-height: 1.45; color: var(--ink2); flex-shrink: 0; }
+.big2 { border: 0; border-radius: 22px; background: var(--card); padding: 18px 16px; display: flex; align-items: center; justify-content: space-between; text-align: left; flex-shrink: 0; }
+.big2.on { background: var(--sel); color: var(--sel-ink); }
+.big2 .a { font-size: 17px; font-weight: 700; }
+.big2 .c { font-size: 13px; margin-top: 4px; line-height: 1.35; }
+.big2 .b { font-size: 34px; font-weight: 700; }
+.srow { min-height: 64px; border: 0; background: transparent; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; text-align: left; border-top: 1px solid var(--line); }
+.srow:first-child { border-top: 0; }
+.srow .a { font-size: 15px; font-weight: 600; }
+.srow .c { font-size: 12px; color: var(--ink2); margin-top: 3px; }
+.sw { flex-shrink: 0; width: 50px; height: 30px; border-radius: 15px; background: var(--sw-off); padding: 3px; box-sizing: border-box; display: flex; }
+.sw i { width: 24px; height: 24px; border-radius: 50%; background: var(--card); }
+.sw.on { background: var(--cta); justify-content: flex-end; }
+
+.ov { position: absolute; inset: 0; }
+.scrim { position: absolute; inset: 0; background: var(--scrim); border: 0; padding: 0; width: 100%; cursor: default; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 26px 26px 0 0; padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; }
+.sheet .grab { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin-bottom: 6px; }
+.sheet h2, .dlg h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.sheet p, .dlg p { margin: 0; font-size: 14px; line-height: 1.5; }
+.sheet .hand { font-size: 28px; gap: 0; }
+.act { height: 48px; border: 0; border-radius: 14px; background: var(--inset); font-size: 15px; font-weight: 600; text-align: left; padding: 0 14px; }
+.act.out { background: transparent; border: 1.5px solid var(--ink); }
+.act.out.dng { border-color: var(--danger); color: var(--danger); }
+.dlg { position: absolute; left: 30px; right: 30px; top: 50%; transform: translateY(-50%); background: var(--card); border-radius: 26px; padding: 24px 20px 20px; display: flex; flex-direction: column; gap: 10px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.two button { height: 50px; border: 0; border-radius: 25px; background: var(--inset); font-size: 15px; font-weight: 700; }
+.two button.k { background: var(--cta); color: var(--cta-ink); }
+.two button.k.dng { background: var(--danger); color: var(--danger-ink); }
+.menu { position: absolute; right: 16px; top: 58px; width: 220px; background: var(--card); border-radius: 18px; padding: 6px; display: flex; flex-direction: column; box-shadow: 0 8px 30px rgba(16, 40, 36, .22); }
+.menu button { height: 48px; border: 0; border-radius: 12px; background: transparent; font-size: 15px; font-weight: 600; text-align: left; padding: 0 12px; }
+.menu button.dng { color: var(--danger); }
+.menu button:active { background: var(--inset); }
+.spot { position: absolute; border-radius: 22px; box-shadow: 0 0 0 2000px var(--spot); pointer-events: none; }
+.tour { position: absolute; left: 16px; right: 16px; background: var(--card); border-radius: 24px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.tour .hd { display: flex; justify-content: space-between; align-items: baseline; }
+.tour .hd span { font-size: 12px; color: var(--ink2); }
+.tour .ft { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+.tour .ft button { height: 42px; border: 0; border-radius: 21px; padding: 0 20px; font-size: 14px; font-weight: 700; background: transparent; }
+.tour .ft button.k { background: var(--cta); color: var(--cta-ink); }
+.title { position: relative; height: 100%; width: 100%; border: 0; padding: 0; background: #103F3A; display: block; }
+.title svg { display: block; }
+.title small { position: absolute; left: 0; right: 0; bottom: calc(34px + env(safe-area-inset-bottom, 0px)); text-align: center; font-size: 13px; color: #B7D5C2; letter-spacing: .04em; }
+
+</style>
+</head>
+<body>
+
+<div class="stage"><div class="phone" id="phone"></div></div>
+<template id="splash"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 480 960" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+    <g id="sprig" fill="none" stroke="currentColor" stroke-width=".85" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0 50 C-24 35-30 13-16 4 C-6-3 7 5 2 15 C-2 24-17 21-15 13 C-14 8-9 9-8 12 M0 50 C24 35 30 13 16 4 C6-3-7 5-2 15 C2 24 17 21 15 13 C14 8 9 9 8 12"/>
+      <path d="M0 50V25 M0 39 C-6 29-17 27-21 29 C-18 38-8 42 0 39 M0 39 C6 29 17 27 21 29 C18 38 8 42 0 39 M0 29 C-6 22-6 17 0 13 C6 17 6 22 0 29"/>
+      <path d="M0 49 C-8 45-11 46-14 50 C-8 54-4 53 0 49 C8 45 11 46 14 50 C8 54 4 53 0 49"/>
+    </g>
+    <pattern id="filigree" width="108" height="144" patternUnits="userSpaceOnUse">
+      <g color="#B7D5C2" opacity=".13">
+        <use href="#sprig" transform="translate(54 11)"/>
+        <use href="#sprig" transform="translate(54 133) rotate(180)"/>
+        <path d="M54 0C34 13 12 21 0 36M54 0C74 13 96 21 108 36M0 108C12 123 34 131 54 144M108 108C96 123 74 131 54 144" fill="none" stroke="currentColor" stroke-width=".7"/>
+        <path d="M0 62L6 72 0 82-6 72Z M108 62L114 72 108 82 102 72Z" fill="none" stroke="currentColor" stroke-width=".7"/>
+      </g>
+    </pattern>
+    <radialGradient id="quiet-center"><stop offset="0" stop-color="#103F3A" stop-opacity=".75"/><stop offset="1" stop-color="#103F3A" stop-opacity="0"/></radialGradient>
+    <clipPath id="screen-clip"><rect width="480" height="960"/></clipPath>
+    </defs><g clip-path="url(#screen-clip)"><rect width="480" height="960" fill="#103F3A"/><rect width="480" height="960" fill="url(#filigree)"/><ellipse cx="240" cy="464" rx="230" ry="280" fill="url(#quiet-center)"/><g transform="translate(240 385) rotate(-45)"><defs><clipPath id="emblem-clip"><rect x="-92" y="-92" width="184" height="184" rx="24"/></clipPath></defs><g clip-path="url(#emblem-clip)"><path fill="#45947C" d="M-92-92H0V0H-92Z"/><path fill="#C7A45C" d="M0-92H92V0H0Z"/><path fill="#78B7CC" d="M-92 0H0V92H-92Z"/><path fill="#316B87" d="M0 0H92V92H0Z"/></g><svg viewBox="0 0 100 100" width="62" height="62" x="-77" y="-77"><path fill="#F6F2E6" transform="translate(6.927 80.555) scale(0.9170)" d="M88.20 -72.94Q88.20 -72.94 88.20 -63.15Q67.59 -63.15 46.97 -63.15Q26.36 -63.15 5.74 -63.15Q5.74 -63.15 5.74 -72.94Q26.36 -72.94 46.97 -72.94Q67.59 -72.94 88.20 -72.94ZM57.36 -76.94Q57.36 -76.94 68.41 -76.94Q68.41 -72.47 68.41 -67.99Q68.41 -63.54 68.41 -59.07Q68.41 -59.07 57.36 -59.07Q57.36 -63.54 57.36 -68.01Q57.36 -72.47 57.36 -76.94ZM25.57 -76.94Q25.57 -76.94 36.62 -76.94Q36.62 -72.47 36.62 -67.99Q36.62 -63.54 36.62 -59.07Q36.62 -59.07 25.57 -59.07Q25.57 -63.54 25.57 -68.01Q25.57 -72.47 25.57 -76.94ZM73.07 -33.84Q73.07 -33.84 73.07 -25.64Q73.07 -25.64 21.20 -25.64Q21.20 -25.64 21.20 -33.84Q21.20 -33.84 73.07 -33.84ZM15.86 -57.37Q15.86 -57.37 17.11 -57.37Q17.11 -57.37 26.54 -57.37Q26.54 -49.43 26.54 -41.51Q26.54 -33.57 26.54 -25.64Q26.54 -25.64 15.86 -25.64Q15.86 -33.57 15.86 -41.51Q15.86 -49.43 15.86 -57.37ZM67.69 -57.37Q67.69 -57.37 76.74 -57.37Q76.74 -57.37 78.45 -57.37Q78.45 -49.43 78.45 -41.50Q78.45 -33.57 78.45 -25.64Q78.45 -25.64 67.69 -25.64Q67.69 -33.57 67.69 -41.49Q67.69 -49.43 67.69 -57.37ZM73.06 -57.37Q73.06 -57.37 73.06 -49.21Q73.06 -49.21 21.18 -49.21Q21.18 -49.21 21.18 -57.37Q21.18 -57.37 73.06 -57.37ZM73.07 -45.06Q73.07 -45.06 73.07 -37.86Q73.07 -37.86 21.20 -37.86Q21.20 -37.86 21.20 -45.06Q21.20 -45.06 73.07 -45.06ZM41.78 -53.16Q41.78 -53.16 43.06 -53.16Q43.06 -53.16 52.29 -53.16Q52.29 -47.27 52.29 -41.35Q52.29 -35.49 52.29 -29.59Q52.29 -29.59 41.78 -29.59Q41.78 -35.48 41.78 -41.35Q41.78 -47.26 41.78 -53.16ZM41.67 -29.59Q41.67 -29.59 42.93 -29.59Q42.93 -29.59 51.97 -29.59Q51.97 -22.59 51.97 -15.78Q51.97 -9.26 51.97 -2.93Q51.97 -2.93 41.67 -1.59Q41.67 -8.59 41.67 -15.56Q41.67 -22.59 41.67 -29.59ZM48.17 1.94Q37.59 3.34 26.46 4.31Q26.46 4.31 24.16 -4.73Q34.66 -5.27 44.72 -6.31Q54.67 -7.35 65.01 -8.98Q65.01 -8.98 68.04 -1.30Q59.49 0.44 48.17 1.94ZM58.04 -12.65Q58.04 -12.65 64.98 -14.32Q66.98 -11.49 68.89 -7.64Q70.64 -4.09 72.05 -0.64Q72.05 -0.64 64.34 2.15Q63.19 -1.61 61.66 -5.06Q59.96 -8.92 58.04 -12.65ZM11.10 -22.22Q11.10 -22.22 12.35 -22.22Q12.35 -22.22 21.76 -22.22Q21.76 -14.09 21.76 -5.97Q21.76 2.17 21.76 10.30Q21.76 10.30 11.10 10.30Q11.10 2.17 11.10 -5.97Q11.10 -14.09 11.10 -22.22ZM79.16 -22.22Q79.16 -22.22 79.16 -13.47Q79.16 -13.47 16.43 -13.47Q16.43 -13.47 16.43 -22.22Q16.43 -22.22 79.16 -22.22ZM84.88 -0.28Q84.75 5.30 82.03 7.86Q79.90 9.87 74.02 9.89Q69.48 9.91 64.65 9.86Q64.65 9.86 62.54 0.77Q66.31 1.10 70.26 1.11Q73.19 1.13 73.73 -0.09Q74.29 -1.35 74.28 -3.79Q74.28 -3.79 74.28 -22.22Q74.28 -22.22 84.70 -22.22Q84.70 -22.22 84.88 -22.22Q84.88 -22.22 84.88 -0.28Z" /></svg><svg viewBox="0 0 100 100" width="62" height="62" x="15" y="-77"><path fill="#F6F2E6" transform="translate(7.032 81.343) scale(0.9135)" d="M88.16 -45.75Q88.16 -45.75 76.95 -45.75Q76.95 -45.75 76.95 -69.05Q76.95 -69.05 88.16 -69.05Q88.16 -69.05 88.16 -68.68Q88.16 -68.68 88.16 -45.75ZM82.55 -69.05Q82.55 -69.05 82.55 -58.57Q82.55 -58.57 11.42 -58.57Q11.42 -58.57 11.42 -69.05Q11.42 -69.05 82.55 -69.05ZM5.82 -68.68Q5.82 -68.68 5.82 -69.05Q5.82 -69.05 17.03 -69.05Q17.03 -69.05 17.03 -45.75Q17.03 -45.75 5.82 -45.75Q5.82 -45.75 5.82 -68.68ZM37.43 -76.20Q37.43 -76.20 49.47 -78.10Q50.80 -75.15 52.01 -71.73Q53.30 -68.11 54.46 -63.81Q54.46 -63.81 42.71 -63.81Q41.82 -66.71 40.56 -69.72Q39.22 -72.93 37.43 -76.20ZM89.18 -26.08Q89.18 -26.08 89.18 -15.45Q68.11 -15.45 47.04 -15.45Q25.97 -15.45 4.90 -15.45Q4.90 -15.45 4.90 -26.08Q25.97 -26.08 47.04 -26.08Q68.11 -26.08 89.18 -26.08ZM53.61 -2.27Q53.61 3.46 51.18 6.34Q48.80 9.17 43.21 9.40Q38.93 9.58 30.80 9.34Q30.80 9.34 28.26 -0.60Q33.02 -0.19 37.72 -0.17Q40.40 -0.16 41.37 -1.14Q42.47 -2.25 42.48 -5.69Q42.48 -5.69 42.48 -20.97Q42.48 -20.97 53.61 -20.97Q53.61 -20.97 53.61 -2.27ZM68.06 -51.17Q68.06 -51.17 67.31 -40.91Q67.31 -40.91 20.89 -40.91Q20.89 -40.91 20.89 -51.17Q20.89 -51.17 68.06 -51.17ZM53.61 -29.36Q53.61 -29.36 53.61 -20.97Q53.61 -20.97 42.48 -20.98Q42.48 -20.98 42.48 -33.91Q49.35 -37.53 56.04 -41.63Q61.57 -45.02 63.28 -46.55Q63.28 -46.55 63.28 -51.17Q63.28 -51.17 72.84 -51.17Q72.84 -51.17 72.84 -41.00Q68.53 -37.96 63.38 -34.89Q58.63 -32.06 53.61 -29.36Z" /></svg><svg viewBox="0 0 22 22" width="46" height="46" fill="none" stroke="#F6F2E6" x="-69" y="23"><circle cx="11" cy="11" r="9.5" stroke-width="2" /><circle cx="11" cy="11" r="5.5" stroke-width="1.5" /><circle cx="11" cy="11" r="2" fill="#F6F2E6" stroke="none" /></svg><svg viewBox="0 0 24 12" width="60" height="30" fill="none" stroke="#F6F2E6" stroke-width="1.5" stroke-linejoin="round" x="16" y="31"><path d="M2 2.5h20a1 1 0 0 1 0 2v3a1 1 0 0 1 0 2H2a1 1 0 0 1 0-2v-3a1 1 0 0 1 0-2z" /><path d="M8 2.5v7M12 2.5v7M16 2.5v7" /></svg><rect x="-92" y="-92" width="184" height="184" rx="24" fill="none" stroke="#C7A45C" stroke-width="1" opacity=".7"/></g><g aria-hidden="true"><path fill="#F6F2E6" d="M136.49 541.72L145.75 541.72L154.40 565.37L154.54 565.37L163.09 541.72L172.40 541.72L172.40 575.00L166.52 575.00L166.52 548.26L166.43 548.26L156.32 575.00L152.19 575.00L142.22 548.26L142.13 548.26L142.13 575.00L136.49 575.00ZM176.63 563.63Q176.63 560.95 177.59 558.76Q178.56 556.58 180.20 555.02Q181.85 553.47 184.10 552.63Q186.36 551.78 188.90 551.78Q191.44 551.78 193.69 552.63Q195.95 553.47 197.59 555.02Q199.24 556.58 200.20 558.76Q201.16 560.95 201.16 563.63Q201.16 566.30 200.20 568.51Q199.24 570.72 197.59 572.30Q195.95 573.87 193.69 574.76Q191.44 575.66 188.90 575.66Q186.36 575.66 184.10 574.76Q181.85 573.87 180.20 572.30Q178.56 570.72 177.59 568.51Q176.63 566.30 176.63 563.63ZM182.36 563.63Q182.36 564.94 182.76 566.26Q183.16 567.57 183.96 568.61Q184.76 569.64 185.98 570.30Q187.21 570.96 188.90 570.96Q190.59 570.96 191.81 570.30Q193.03 569.64 193.83 568.61Q194.63 567.57 195.03 566.26Q195.43 564.94 195.43 563.63Q195.43 562.31 195.03 561.02Q194.63 559.73 193.83 558.69Q193.03 557.66 191.81 557.02Q190.59 556.39 188.90 556.39Q187.21 556.39 185.98 557.02Q184.76 557.66 183.96 558.69Q183.16 559.73 182.76 561.02Q182.36 562.31 182.36 563.63ZM210.85 552.44L210.85 576.36Q210.85 578.38 210.52 580.19Q210.19 582.00 209.28 583.34Q208.36 584.68 206.78 585.48Q205.21 586.28 202.67 586.28Q201.97 586.28 201.26 586.19Q200.56 586.09 200.13 586.00L200.60 581.20Q200.98 581.30 201.40 581.35Q201.83 581.39 202.16 581.39Q203.14 581.39 203.75 581.02Q204.36 580.64 204.69 579.98Q205.02 579.32 205.12 578.45Q205.21 577.59 205.21 576.60L205.21 552.44ZM204.41 544.78Q204.41 543.42 205.42 542.41Q206.43 541.39 207.98 541.39Q209.53 541.39 210.59 542.36Q211.65 543.32 211.65 544.78Q211.65 546.24 210.59 547.20Q209.53 548.16 207.98 548.16Q206.43 548.16 205.42 547.15Q204.41 546.14 204.41 544.78ZM230.22 572.13L230.08 572.13Q229.23 573.64 227.35 574.60Q225.47 575.56 223.07 575.56Q221.71 575.56 220.23 575.21Q218.75 574.86 217.50 574.04Q216.26 573.21 215.44 571.87Q214.61 570.53 214.61 568.56Q214.61 566.02 216.05 564.52Q217.48 563.01 219.74 562.22Q221.99 561.42 224.74 561.16Q227.49 560.90 230.12 560.90L230.12 560.34Q230.12 558.22 228.60 557.21Q227.07 556.20 224.95 556.20Q223.17 556.20 221.52 556.95Q219.88 557.70 218.80 558.78L215.88 555.35Q217.81 553.57 220.32 552.67Q222.84 551.78 225.42 551.78Q228.43 551.78 230.38 552.63Q232.33 553.47 233.46 554.84Q234.59 556.20 235.04 557.89Q235.48 559.58 235.48 561.28L235.48 575.00L230.22 575.00ZM230.12 564.71L228.86 564.71Q227.49 564.71 225.99 564.82Q224.48 564.94 223.22 565.34Q221.95 565.74 221.10 566.47Q220.25 567.20 220.25 568.47Q220.25 569.27 220.61 569.81Q220.96 570.35 221.52 570.68Q222.09 571.00 222.79 571.15Q223.50 571.29 224.20 571.29Q227.12 571.29 228.62 569.74Q230.12 568.18 230.12 565.51ZM240.56 552.44L245.92 552.44L245.92 556.06L246.01 556.06Q246.77 554.37 248.62 553.07Q250.48 551.78 253.02 551.78Q255.23 551.78 256.80 552.56Q258.38 553.33 259.39 554.60Q260.40 555.87 260.87 557.52Q261.34 559.16 261.34 560.90L261.34 575.00L255.70 575.00L255.70 562.50Q255.70 561.51 255.56 560.43Q255.41 559.35 254.94 558.48Q254.47 557.61 253.65 557.05Q252.83 556.48 251.47 556.48Q250.10 556.48 249.12 557.02Q248.13 557.56 247.49 558.41Q246.86 559.25 246.53 560.36Q246.20 561.46 246.20 562.59L246.20 575.00L240.56 575.00ZM289.35 552.44L289.35 572.98Q289.35 576.03 288.60 578.50Q287.85 580.97 286.27 582.68Q284.70 584.40 282.30 585.34Q279.90 586.28 276.62 586.28Q275.25 586.28 273.72 586.04Q272.20 585.81 270.72 585.34Q269.24 584.87 267.87 584.16Q266.51 583.46 265.43 582.57L268.67 578.20Q270.32 579.75 272.38 580.57Q274.45 581.39 276.57 581.39Q278.59 581.39 279.98 580.80Q281.36 580.22 282.18 579.18Q283.01 578.15 283.36 576.74Q283.71 575.33 283.71 573.64L283.71 571.99L283.62 571.99Q282.40 573.64 280.49 574.51Q278.59 575.38 276.24 575.38Q273.70 575.38 271.63 574.44Q269.56 573.50 268.13 571.90Q266.70 570.30 265.90 568.16Q265.10 566.02 265.10 563.63Q265.10 561.18 265.88 559.02Q266.65 556.86 268.08 555.26Q269.52 553.66 271.56 552.72Q273.61 551.78 276.14 551.78Q278.54 551.78 280.61 552.77Q282.68 553.76 283.90 555.82L283.99 555.82L283.99 552.44ZM277.32 556.39Q275.77 556.39 274.57 556.95Q273.37 557.52 272.55 558.48Q271.73 559.44 271.28 560.76Q270.83 562.08 270.83 563.58Q270.83 564.94 271.28 566.21Q271.73 567.48 272.55 568.49Q273.37 569.50 274.57 570.11Q275.77 570.72 277.27 570.72Q278.82 570.72 280.07 570.14Q281.31 569.55 282.18 568.56Q283.05 567.57 283.52 566.28Q283.99 564.99 283.99 563.58Q283.99 562.12 283.52 560.81Q283.05 559.49 282.18 558.50Q281.31 557.52 280.09 556.95Q278.87 556.39 277.32 556.39ZM294.71 539.47L300.35 539.47L300.35 575.00L294.71 575.00ZM321.60 561.46Q321.60 560.38 321.30 559.40Q320.99 558.41 320.33 557.66Q319.68 556.90 318.66 556.46Q317.65 556.01 316.29 556.01Q313.75 556.01 311.99 557.54Q310.23 559.07 310.04 561.46ZM327.24 564.00Q327.24 564.38 327.24 564.75Q327.24 565.13 327.19 565.51L310.04 565.51Q310.13 566.73 310.67 567.74Q311.21 568.75 312.11 569.48Q313.00 570.21 314.13 570.63Q315.26 571.05 316.48 571.05Q318.59 571.05 320.05 570.28Q321.51 569.50 322.45 568.14L326.21 571.15Q322.87 575.66 316.53 575.66Q313.89 575.66 311.69 574.84Q309.48 574.01 307.85 572.51Q306.23 571.00 305.32 568.82Q304.40 566.63 304.40 563.86Q304.40 561.13 305.32 558.90Q306.23 556.67 307.83 555.10Q309.43 553.52 311.61 552.65Q313.80 551.78 316.34 551.78Q318.69 551.78 320.69 552.56Q322.68 553.33 324.14 554.86Q325.60 556.39 326.42 558.67Q327.24 560.95 327.24 564.00ZM343.56 558.46Q342.80 557.47 341.49 556.74Q340.17 556.01 338.62 556.01Q337.26 556.01 336.13 556.58Q335.00 557.14 335.00 558.46Q335.00 559.77 336.25 560.31Q337.49 560.85 339.89 561.42Q341.16 561.70 342.45 562.17Q343.74 562.64 344.80 563.41Q345.86 564.19 346.52 565.34Q347.17 566.49 347.17 568.14Q347.17 570.21 346.40 571.64Q345.62 573.07 344.33 573.97Q343.04 574.86 341.32 575.26Q339.61 575.66 337.77 575.66Q335.14 575.66 332.65 574.69Q330.16 573.73 328.51 571.95L332.23 568.47Q333.17 569.69 334.67 570.49Q336.18 571.29 338.01 571.29Q338.62 571.29 339.25 571.15Q339.89 571.00 340.43 570.70Q340.97 570.39 341.30 569.88Q341.63 569.36 341.63 568.61Q341.63 567.20 340.34 566.59Q339.04 565.98 336.46 565.37Q335.19 565.08 333.99 564.64Q332.79 564.19 331.85 563.46Q330.91 562.73 330.35 561.65Q329.78 560.57 329.78 558.97Q329.78 557.09 330.56 555.73Q331.33 554.37 332.60 553.50Q333.87 552.63 335.47 552.21Q337.07 551.78 338.76 551.78Q341.20 551.78 343.53 552.63Q345.86 553.47 347.22 555.21Z"/><path fill="#EAD8AE" d="M162.69 634.95L162.71 634.95L168.64 620.30L171.39 620.30L171.39 638.00L169.59 638.00L169.59 622.62L169.54 622.62L163.14 638.00L162.19 638.00L155.79 622.62L155.74 622.62L155.74 638.00L153.94 638.00L153.94 620.30L156.69 620.30ZM183.66 630.45Q183.66 628.92 182.86 628.17Q182.06 627.42 180.54 627.42Q179.49 627.42 178.59 627.80Q177.69 628.17 177.06 628.80L176.11 627.67Q176.84 626.95 178.02 626.48Q179.21 626.00 180.71 626.00Q181.66 626.00 182.49 626.26Q183.31 626.52 183.94 627.05Q184.56 627.58 184.91 628.38Q185.26 629.17 185.26 630.25L185.26 635.38Q185.26 636.05 185.31 636.77Q185.36 637.50 185.46 638.00L183.94 638.00Q183.86 637.58 183.81 637.08Q183.76 636.58 183.76 636.10L183.71 636.10Q182.91 637.27 181.90 637.79Q180.89 638.30 179.46 638.30Q178.79 638.30 178.07 638.11Q177.36 637.92 176.77 637.50Q176.19 637.08 175.80 636.40Q175.41 635.73 175.41 634.75Q175.41 633.40 176.10 632.61Q176.79 631.83 177.94 631.44Q179.09 631.05 180.57 630.94Q182.06 630.83 183.66 630.83ZM183.16 632.15Q182.11 632.15 181.05 632.24Q179.99 632.33 179.12 632.59Q178.26 632.85 177.71 633.35Q177.16 633.85 177.16 634.67Q177.16 635.30 177.40 635.73Q177.64 636.15 178.04 636.41Q178.44 636.67 178.92 636.79Q179.41 636.90 179.91 636.90Q180.81 636.90 181.51 636.59Q182.21 636.27 182.69 635.74Q183.16 635.20 183.41 634.50Q183.66 633.80 183.66 633.02L183.66 632.15ZM191.74 628.23Q192.21 627.20 193.31 626.60Q194.41 626.00 195.66 626.00Q197.89 626.00 199.00 627.33Q200.11 628.65 200.11 630.83L200.11 638.00L198.41 638.00L198.41 631.52Q198.41 630.60 198.26 629.85Q198.11 629.10 197.75 628.56Q197.39 628.02 196.77 627.73Q196.16 627.42 195.24 627.42Q194.56 627.42 193.92 627.70Q193.29 627.98 192.79 628.54Q192.29 629.10 191.99 629.96Q191.69 630.83 191.69 632.00L191.69 638.00L189.99 638.00L189.99 619.10L191.69 619.10L191.69 628.23ZM202.14 642.40Q202.39 642.48 202.67 642.51Q202.96 642.55 203.21 642.55Q203.74 642.55 204.06 642.36Q204.39 642.17 204.56 641.85Q204.74 641.52 204.80 641.06Q204.86 640.60 204.86 640.05L204.86 626.30L206.56 626.30L206.56 640.33Q206.56 641.02 206.41 641.69Q206.26 642.35 205.89 642.86Q205.51 643.38 204.87 643.69Q204.24 644.00 203.24 644.00Q202.96 644.00 202.59 643.96Q202.21 643.92 201.89 643.83ZM206.91 621.80Q206.91 622.33 206.54 622.66Q206.16 623.00 205.71 623.00Q205.26 623.00 204.89 622.66Q204.51 622.33 204.51 621.80Q204.51 621.27 204.89 620.94Q205.26 620.60 205.71 620.60Q206.16 620.60 206.54 620.94Q206.91 621.27 206.91 621.80ZM223.01 632.15Q223.01 633.48 222.55 634.60Q222.09 635.73 221.26 636.55Q220.44 637.38 219.29 637.84Q218.14 638.30 216.76 638.30Q215.41 638.30 214.26 637.84Q213.11 637.38 212.29 636.55Q211.46 635.73 211.00 634.60Q210.54 633.48 210.54 632.15Q210.54 630.83 211.00 629.70Q211.46 628.58 212.29 627.75Q213.11 626.92 214.26 626.46Q215.41 626.00 216.76 626.00Q218.14 626.00 219.29 626.46Q220.44 626.92 221.26 627.75Q222.09 628.58 222.55 629.70Q223.01 630.83 223.01 632.15ZM221.21 632.15Q221.21 631.17 220.90 630.31Q220.59 629.45 220.01 628.81Q219.44 628.17 218.61 627.80Q217.79 627.42 216.76 627.42Q215.74 627.42 214.92 627.80Q214.11 628.17 213.54 628.81Q212.96 629.45 212.65 630.31Q212.34 631.17 212.34 632.15Q212.34 633.12 212.65 633.99Q212.96 634.85 213.54 635.49Q214.11 636.12 214.92 636.49Q215.74 636.85 216.76 636.85Q217.79 636.85 218.61 636.49Q219.44 636.12 220.01 635.49Q220.59 634.85 220.90 633.99Q221.21 633.12 221.21 632.15ZM228.49 626.30Q228.54 626.77 228.56 627.35Q228.59 627.92 228.59 628.30L228.64 628.30Q229.14 627.27 230.26 626.64Q231.39 626.00 232.64 626.00Q234.86 626.00 235.97 627.33Q237.09 628.65 237.09 630.83L237.09 638.00L235.39 638.00L235.39 631.52Q235.39 630.60 235.24 629.85Q235.09 629.10 234.72 628.56Q234.36 628.02 233.75 627.73Q233.14 627.42 232.21 627.42Q231.54 627.42 230.90 627.70Q230.26 627.98 229.76 628.54Q229.26 629.10 228.96 629.96Q228.66 630.83 228.66 632.00L228.66 638.00L226.96 638.00L226.96 628.88Q226.96 628.40 226.94 627.65Q226.91 626.90 226.86 626.30ZM242.41 640.35Q243.11 641.25 244.32 641.88Q245.54 642.50 246.89 642.50Q248.14 642.50 249.01 642.14Q249.89 641.77 250.42 641.15Q250.96 640.52 251.21 639.69Q251.46 638.85 251.46 637.90L251.46 635.70L251.41 635.70Q250.74 636.80 249.50 637.40Q248.26 638.00 246.99 638.00Q245.61 638.00 244.50 637.55Q243.39 637.10 242.60 636.31Q241.81 635.52 241.37 634.42Q240.94 633.33 240.94 632.05Q240.94 630.80 241.37 629.70Q241.81 628.60 242.60 627.77Q243.39 626.95 244.50 626.48Q245.61 626.00 246.99 626.00Q248.26 626.00 249.49 626.60Q250.71 627.20 251.41 628.33L251.46 628.33L251.46 626.30L253.16 626.30L253.16 637.90Q253.16 638.85 252.90 639.92Q252.64 641.00 251.92 641.90Q251.21 642.80 249.99 643.40Q248.76 644.00 246.81 644.00Q245.19 644.00 243.71 643.38Q242.24 642.75 241.19 641.65ZM242.74 632.00Q242.74 632.92 243.04 633.75Q243.34 634.58 243.90 635.20Q244.46 635.83 245.29 636.19Q246.11 636.55 247.16 636.55Q248.14 636.55 248.96 636.23Q249.79 635.90 250.39 635.30Q250.99 634.70 251.32 633.86Q251.66 633.02 251.66 632.00Q251.66 631.08 251.32 630.25Q250.99 629.42 250.39 628.80Q249.79 628.17 248.96 627.80Q248.14 627.42 247.16 627.42Q246.11 627.42 245.29 627.80Q244.46 628.17 243.90 628.80Q243.34 629.42 243.04 630.25Q242.74 631.08 242.74 632.00ZM273.11 623.15Q272.54 622.35 271.64 621.86Q270.74 621.38 269.46 621.38Q268.81 621.38 268.14 621.58Q267.46 621.77 266.91 622.19Q266.36 622.60 266.02 623.23Q265.69 623.85 265.69 624.70Q265.69 625.55 266.01 626.10Q266.34 626.65 266.87 627.04Q267.41 627.42 268.10 627.67Q268.79 627.92 269.54 628.17Q270.46 628.48 271.40 628.83Q272.34 629.17 273.09 629.74Q273.84 630.30 274.31 631.16Q274.79 632.02 274.79 633.35Q274.79 634.67 274.27 635.64Q273.76 636.60 272.95 637.23Q272.14 637.85 271.10 638.15Q270.06 638.45 269.01 638.45Q268.21 638.45 267.41 638.29Q266.61 638.12 265.89 637.80Q265.16 637.48 264.54 636.98Q263.91 636.48 263.44 635.83L264.99 634.67Q265.56 635.62 266.60 636.26Q267.64 636.90 269.04 636.90Q269.71 636.90 270.41 636.69Q271.11 636.48 271.67 636.04Q272.24 635.60 272.60 634.96Q272.96 634.33 272.96 633.48Q272.96 632.55 272.60 631.94Q272.24 631.33 271.64 630.91Q271.04 630.50 270.26 630.23Q269.49 629.95 268.64 629.67Q267.76 629.40 266.91 629.05Q266.06 628.70 265.39 628.14Q264.71 627.58 264.30 626.75Q263.89 625.92 263.89 624.73Q263.89 623.45 264.40 622.52Q264.91 621.60 265.74 621.00Q266.56 620.40 267.56 620.12Q268.56 619.85 269.54 619.85Q271.34 619.85 272.61 620.49Q273.89 621.12 274.54 622.00ZM287.26 628.98Q286.84 628.30 286.02 627.86Q285.21 627.42 284.26 627.42Q283.24 627.42 282.41 627.79Q281.59 628.15 281.00 628.79Q280.41 629.42 280.10 630.29Q279.79 631.15 279.79 632.15Q279.79 633.15 280.10 634.00Q280.41 634.85 280.99 635.49Q281.56 636.12 282.39 636.49Q283.21 636.85 284.24 636.85Q285.36 636.85 286.14 636.42Q286.91 636.00 287.41 635.33L288.69 636.27Q287.94 637.20 286.85 637.75Q285.76 638.30 284.24 638.30Q282.81 638.30 281.66 637.84Q280.51 637.38 279.70 636.55Q278.89 635.73 278.44 634.60Q277.99 633.48 277.99 632.15Q277.99 630.83 278.44 629.70Q278.89 628.58 279.70 627.75Q280.51 626.92 281.66 626.46Q282.81 626.00 284.24 626.00Q285.41 626.00 286.62 626.51Q287.84 627.02 288.59 628.02ZM303.26 632.15Q303.26 633.48 302.80 634.60Q302.34 635.73 301.51 636.55Q300.69 637.38 299.54 637.84Q298.39 638.30 297.01 638.30Q295.66 638.30 294.51 637.84Q293.36 637.38 292.54 636.55Q291.71 635.73 291.25 634.60Q290.79 633.48 290.79 632.15Q290.79 630.83 291.25 629.70Q291.71 628.58 292.54 627.75Q293.36 626.92 294.51 626.46Q295.66 626.00 297.01 626.00Q298.39 626.00 299.54 626.46Q300.69 626.92 301.51 627.75Q302.34 628.58 302.80 629.70Q303.26 630.83 303.26 632.15ZM301.46 632.15Q301.46 631.17 301.15 630.31Q300.84 629.45 300.26 628.81Q299.69 628.17 298.86 627.80Q298.04 627.42 297.01 627.42Q295.99 627.42 295.17 627.80Q294.36 628.17 293.79 628.81Q293.21 629.45 292.90 630.31Q292.59 631.17 292.59 632.15Q292.59 633.12 292.90 633.99Q293.21 634.85 293.79 635.49Q294.36 636.12 295.17 636.49Q295.99 636.85 297.01 636.85Q298.04 636.85 298.86 636.49Q299.69 636.12 300.26 635.49Q300.84 634.85 301.15 633.99Q301.46 633.12 301.46 632.15ZM307.21 628.88Q307.21 628.40 307.19 627.65Q307.16 626.90 307.11 626.30L308.74 626.30Q308.79 626.77 308.81 627.35Q308.84 627.92 308.84 628.30L308.89 628.30Q309.39 627.27 310.39 626.64Q311.39 626.00 312.64 626.00Q312.96 626.00 313.22 626.02Q313.49 626.05 313.76 626.12L313.54 627.73Q313.39 627.67 313.04 627.62Q312.69 627.58 312.34 627.58Q311.66 627.58 311.04 627.83Q310.41 628.08 309.95 628.61Q309.49 629.15 309.20 629.99Q308.91 630.83 308.91 632.00L308.91 638.00L307.21 638.00ZM324.99 631.25Q324.91 629.60 323.92 628.51Q322.94 627.42 321.11 627.42Q320.26 627.42 319.54 627.74Q318.81 628.05 318.26 628.59Q317.71 629.12 317.39 629.81Q317.06 630.50 317.01 631.25ZM326.71 631.80Q326.71 631.98 326.71 632.17Q326.71 632.38 326.69 632.60L316.99 632.60Q317.01 633.48 317.34 634.25Q317.66 635.02 318.24 635.60Q318.81 636.17 319.59 636.51Q320.36 636.85 321.26 636.85Q322.59 636.85 323.55 636.24Q324.51 635.62 325.01 634.83L326.29 635.83Q325.24 637.15 323.97 637.73Q322.71 638.30 321.26 638.30Q319.96 638.30 318.85 637.84Q317.74 637.38 316.94 636.55Q316.14 635.73 315.67 634.60Q315.21 633.48 315.21 632.15Q315.21 630.83 315.66 629.70Q316.11 628.58 316.91 627.75Q317.71 626.92 318.79 626.46Q319.86 626.00 321.11 626.00Q322.49 626.00 323.54 626.46Q324.59 626.92 325.29 627.71Q325.99 628.50 326.35 629.55Q326.71 630.60 326.71 631.80ZM197.84 669.15Q197.39 669.83 196.75 670.42Q196.11 671.02 195.28 671.48Q194.44 671.92 193.43 672.19Q192.41 672.45 191.21 672.45Q189.21 672.45 187.51 671.75Q185.81 671.05 184.59 669.81Q183.36 668.58 182.68 666.88Q181.99 665.17 181.99 663.15Q181.99 661.12 182.69 659.42Q183.39 657.73 184.62 656.49Q185.86 655.25 187.55 654.55Q189.24 653.85 191.21 653.85Q192.19 653.85 193.12 654.05Q194.06 654.25 194.89 654.61Q195.71 654.98 196.39 655.49Q197.06 656.00 197.51 656.65L196.01 657.75Q195.74 657.33 195.28 656.90Q194.81 656.48 194.19 656.15Q193.56 655.83 192.83 655.62Q192.09 655.42 191.24 655.42Q189.51 655.42 188.15 656.05Q186.79 656.67 185.84 657.74Q184.89 658.80 184.39 660.20Q183.89 661.60 183.89 663.15Q183.89 664.70 184.40 666.10Q184.91 667.50 185.86 668.56Q186.81 669.62 188.18 670.25Q189.54 670.88 191.24 670.88Q192.76 670.88 194.14 670.25Q195.51 669.62 196.44 668.25ZM208.06 664.45Q208.06 662.92 207.26 662.17Q206.46 661.42 204.94 661.42Q203.89 661.42 202.99 661.80Q202.09 662.17 201.46 662.80L200.51 661.67Q201.24 660.95 202.43 660.48Q203.61 660.00 205.11 660.00Q206.06 660.00 206.89 660.26Q207.71 660.52 208.34 661.05Q208.96 661.58 209.31 662.38Q209.66 663.17 209.66 664.25L209.66 669.38Q209.66 670.05 209.71 670.77Q209.76 671.50 209.86 672.00L208.34 672.00Q208.26 671.58 208.21 671.08Q208.16 670.58 208.16 670.10L208.11 670.10Q207.31 671.27 206.30 671.79Q205.29 672.30 203.86 672.30Q203.19 672.30 202.47 672.11Q201.76 671.92 201.18 671.50Q200.59 671.08 200.20 670.40Q199.81 669.73 199.81 668.75Q199.81 667.40 200.50 666.61Q201.19 665.83 202.34 665.44Q203.49 665.05 204.97 664.94Q206.46 664.83 208.06 664.83ZM207.56 666.15Q206.51 666.15 205.45 666.24Q204.39 666.33 203.53 666.59Q202.66 666.85 202.11 667.35Q201.56 667.85 201.56 668.67Q201.56 669.30 201.80 669.73Q202.04 670.15 202.44 670.41Q202.84 670.67 203.32 670.79Q203.81 670.90 204.31 670.90Q205.21 670.90 205.91 670.59Q206.61 670.27 207.09 669.74Q207.56 669.20 207.81 668.50Q208.06 667.80 208.06 667.02L208.06 666.15ZM216.09 672.00L214.39 672.00L214.39 653.10L216.09 653.10ZM229.36 662.98Q228.94 662.30 228.12 661.86Q227.31 661.42 226.36 661.42Q225.34 661.42 224.51 661.79Q223.69 662.15 223.10 662.79Q222.51 663.42 222.20 664.29Q221.89 665.15 221.89 666.15Q221.89 667.15 222.20 668.00Q222.51 668.85 223.09 669.49Q223.66 670.12 224.49 670.49Q225.31 670.85 226.34 670.85Q227.46 670.85 228.24 670.42Q229.01 670.00 229.51 669.33L230.79 670.27Q230.04 671.20 228.95 671.75Q227.86 672.30 226.34 672.30Q224.91 672.30 223.76 671.84Q222.61 671.38 221.80 670.55Q220.99 669.73 220.54 668.60Q220.09 667.48 220.09 666.15Q220.09 664.83 220.54 663.70Q220.99 662.58 221.80 661.75Q222.61 660.92 223.76 660.46Q224.91 660.00 226.34 660.00Q227.51 660.00 228.72 660.51Q229.94 661.02 230.69 662.02ZM242.24 672.00Q242.19 671.52 242.16 670.95Q242.14 670.38 242.14 670.00L242.09 670.00Q241.59 671.02 240.46 671.66Q239.34 672.30 238.09 672.30Q235.86 672.30 234.75 670.98Q233.64 669.65 233.64 667.48L233.64 660.30L235.34 660.30L235.34 666.77Q235.34 667.70 235.49 668.45Q235.64 669.20 236.00 669.74Q236.36 670.27 236.98 670.58Q237.59 670.88 238.51 670.88Q239.19 670.88 239.83 670.60Q240.46 670.33 240.96 669.76Q241.46 669.20 241.76 668.34Q242.06 667.48 242.06 666.30L242.06 660.30L243.76 660.30L243.76 669.42Q243.76 669.90 243.79 670.65Q243.81 671.40 243.86 672.00ZM250.31 672.00L248.61 672.00L248.61 653.10L250.31 653.10ZM262.54 664.45Q262.54 662.92 261.74 662.17Q260.94 661.42 259.41 661.42Q258.36 661.42 257.46 661.80Q256.56 662.17 255.94 662.80L254.99 661.67Q255.71 660.95 256.90 660.48Q258.09 660.00 259.59 660.00Q260.54 660.00 261.36 660.26Q262.19 660.52 262.81 661.05Q263.44 661.58 263.79 662.38Q264.14 663.17 264.14 664.25L264.14 669.38Q264.14 670.05 264.19 670.77Q264.24 671.50 264.34 672.00L262.81 672.00Q262.74 671.58 262.69 671.08Q262.64 670.58 262.64 670.10L262.59 670.10Q261.79 671.27 260.78 671.79Q259.76 672.30 258.34 672.30Q257.66 672.30 256.95 672.11Q256.24 671.92 255.65 671.50Q255.06 671.08 254.68 670.40Q254.29 669.73 254.29 668.75Q254.29 667.40 254.98 666.61Q255.66 665.83 256.81 665.44Q257.96 665.05 259.45 664.94Q260.94 664.83 262.54 664.83ZM262.04 666.15Q260.99 666.15 259.93 666.24Q258.86 666.33 258.00 666.59Q257.14 666.85 256.59 667.35Q256.04 667.85 256.04 668.67Q256.04 669.30 256.28 669.73Q256.51 670.15 256.91 670.41Q257.31 670.67 257.80 670.79Q258.29 670.90 258.79 670.90Q259.69 670.90 260.39 670.59Q261.09 670.27 261.56 669.74Q262.04 669.20 262.29 668.50Q262.54 667.80 262.54 667.02L262.54 666.15ZM273.84 661.73L270.54 661.73L270.54 668.55Q270.54 669.20 270.66 669.62Q270.79 670.05 271.02 670.29Q271.26 670.52 271.59 670.61Q271.91 670.70 272.29 670.70Q272.64 670.70 273.02 670.60Q273.41 670.50 273.76 670.33L273.84 671.80Q273.39 671.98 272.90 672.06Q272.41 672.15 271.84 672.15Q271.36 672.15 270.84 672.02Q270.31 671.90 269.86 671.55Q269.41 671.20 269.12 670.60Q268.84 670.00 268.84 669.02L268.84 661.73L266.41 661.73L266.41 660.30L268.84 660.30L268.84 657.00L270.54 657.00L270.54 660.30L273.84 660.30ZM288.41 666.15Q288.41 667.48 287.95 668.60Q287.49 669.73 286.66 670.55Q285.84 671.38 284.69 671.84Q283.54 672.30 282.16 672.30Q280.81 672.30 279.66 671.84Q278.51 671.38 277.69 670.55Q276.86 669.73 276.40 668.60Q275.94 667.48 275.94 666.15Q275.94 664.83 276.40 663.70Q276.86 662.58 277.69 661.75Q278.51 660.92 279.66 660.46Q280.81 660.00 282.16 660.00Q283.54 660.00 284.69 660.46Q285.84 660.92 286.66 661.75Q287.49 662.58 287.95 663.70Q288.41 664.83 288.41 666.15ZM286.61 666.15Q286.61 665.17 286.30 664.31Q285.99 663.45 285.41 662.81Q284.84 662.17 284.01 661.80Q283.19 661.42 282.16 661.42Q281.14 661.42 280.33 661.80Q279.51 662.17 278.94 662.81Q278.36 663.45 278.05 664.31Q277.74 665.17 277.74 666.15Q277.74 667.12 278.05 667.99Q278.36 668.85 278.94 669.49Q279.51 670.12 280.33 670.49Q281.14 670.85 282.16 670.85Q283.19 670.85 284.01 670.49Q284.84 670.12 285.41 669.49Q285.99 668.85 286.30 667.99Q286.61 667.12 286.61 666.15ZM292.36 662.88Q292.36 662.40 292.34 661.65Q292.31 660.90 292.26 660.30L293.89 660.30Q293.94 660.77 293.96 661.35Q293.99 661.92 293.99 662.30L294.04 662.30Q294.54 661.27 295.54 660.64Q296.54 660.00 297.79 660.00Q298.11 660.00 298.38 660.02Q298.64 660.05 298.91 660.12L298.69 661.73Q298.54 661.67 298.19 661.62Q297.84 661.58 297.49 661.58Q296.81 661.58 296.19 661.83Q295.56 662.08 295.10 662.61Q294.64 663.15 294.35 663.99Q294.06 664.83 294.06 666.00L294.06 672.00L292.36 672.00Z"/></g></g></svg></template>
+
+<script src="scoring.js"></script>
+<script>
+const DOT = '<svg class="dot" aria-hidden="true" viewBox="0 0 10 10" fill="none" stroke="currentColor"><circle cx="5" cy="5" r="4" stroke-width="1.4"></circle><circle cx="5" cy="5" r="1.4" fill="currentColor" stroke="none"></circle></svg>';
+const BAM = '<svg class="bam" aria-hidden="true" viewBox="0 0 24 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 2.5h20a1 1 0 0 1 0 2v3a1 1 0 0 1 0 2H2a1 1 0 0 1 0-2v-3a1 1 0 0 1 0-2z"></path><path d="M12 2.5v7"></path></svg>';
+const DOTBIG = '<svg aria-hidden="true" width="28" height="28" viewBox="0 0 22 22" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="9.5" stroke-width="2"></circle><circle cx="11" cy="11" r="5.5" stroke-width="1.5"></circle><circle cx="11" cy="11" r="2" fill="currentColor" stroke="none"></circle></svg>';
+const BAMBIG = '<svg aria-hidden="true" width="34" height="17" viewBox="0 0 24 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2 2.5h20a1 1 0 0 1 0 2v3a1 1 0 0 1 0 2H2a1 1 0 0 1 0-2v-3a1 1 0 0 1 0-2z"></path><path d="M8 2.5v7M12 2.5v7M16 2.5v7"></path></svg>';
+const BACK = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.5L5.5 9l5.5 5.5"></path></svg>';
+const MORE = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><circle cx="3.5" cy="9" r="1.6"></circle><circle cx="9" cy="9" r="1.6"></circle><circle cx="14.5" cy="9" r="1.6"></circle></svg>';
+const CHEV = up => `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${up ? 'M3.5 11.5L9 6l5.5 5.5' : 'M3.5 6.5L9 12l5.5-5.5'}"></path></svg>`;
+
+const WINDS = ['東', '南', '西', '北'], DRAGONS = ['中', '發', '白'];
+const NAME = { c: 'characters', d: 'dots', b: 'bamboo', '東': 'East wind', '南': 'South wind', '西': 'West wind', '北': 'North wind', '中': 'Red dragon', '發': 'Green dragon', '白': 'White dragon' };
+const LET = { '東': 'E', '南': 'S', '西': 'W', '北': 'N', '中': 'R', '發': 'G', '白': 'W' };
+const SUITS = [['c', 'C', '萬', 'Chars'], ['d', 'D', DOTBIG, 'Dots'], ['b', 'B', BAMBIG, 'Bams'], ['w', 'W', '東', 'Winds'], ['g', 'Dr', '中', 'Dragons']];
+const KINDS = [['pair', 'Pair', 2], ['chow', 'Chow', 3], ['peng', 'Peng', 3], ['kong', 'Kong', 4]];
+const DEF = { base: 3, pengExposed: true, flowerBase: false, flowerDealer: false, labels: false, payFirst: true };
+
+const freshHand = () => ({ sets: [], P: { kind: 'chow', conc: true, suit: 'c', key: null, edit: null }, win: null, how: 'discard', flowers: 0, spec: [], dealer: 'other', run: 0, fw: 7, open: false });
+let S = Object.assign({ screen: 'title', ov: null, from: 'pad', set: { ...DEF } }, freshHand());
+try { Object.assign(S.set, JSON.parse(localStorage.getItem('mj-settings') || '{}')); } catch (e) {}
+const saveSet = () => { try { localStorage.setItem('mj-settings', JSON.stringify(S.set)); } catch (e) {} };
+
+/* ---------- hand logic ---------- */
+const honor = t => t.length === 1;
+const suitOf = t => honor(t) ? (WINDS.includes(t) ? 'w' : 'g') : t[1];
+const tileName = t => honor(t) ? NAME[t] : `${t[0]} of ${NAME[t[1]]}`;
+function setName(s) {
+  const k = s.kind[0].toUpperCase() + s.kind.slice(1), t = s.tiles[0];
+  if (s.kind === 'chow') return `${k} of ${s.tiles.map(x => x[0]).join(', ')} ${NAME[t[1]]}`;
+  return `${k} of ${honor(t) ? NAME[t].toLowerCase() : t[0] + ' ' + NAME[t[1]]}`;
+}
+const baseSets = () => S.sets.filter((_, i) => i !== S.P.edit);
+function struct(sets) { const c = { chow: 0, peng: 0, kong: 0, pair: 0 }; sets.forEach(s => c[s.kind]++); return c; }
+const okPartial = c => (c.chow + c.peng + c.kong <= 5 && c.pair <= 1) || (c.chow === 0 && c.kong === 0 && c.peng <= 1 && c.pair <= 7);
+const complete = c => (c.chow + c.peng + c.kong === 5 && c.pair === 1) || (c.chow === 0 && c.kong === 0 && c.peng === 1 && c.pair === 7);
+const eightPairs = c => c.pair === 7 && c.peng === 1;
+function canKind(k, sets = baseSets()) { const c = struct(sets); c[k]++; return okPartial(c); }
+function counts(sets) { const m = {}; sets.forEach(s => s.tiles.forEach(t => m[t] = (m[t] || 0) + 1)); return m; }
+function canTiles(tiles, sets = baseSets()) { const m = counts(sets); tiles.forEach(t => m[t] = (m[t] || 0) + 1); return tiles.every(t => m[t] <= 4); }
+function tilesFor(kind, suit, key) {
+  if (key == null) return null;
+  if (suit === 'w' || suit === 'g') return Array(kind === 'pair' ? 2 : kind === 'kong' ? 4 : 3).fill(key);
+  if (kind === 'chow') return [0, 1, 2].map(i => (key + i) + suit);
+  return Array(kind === 'pair' ? 2 : kind === 'kong' ? 4 : 3).fill(key + suit);
+}
+const pending = () => tilesFor(S.P.kind, S.P.suit, S.P.key);
+const handDone = () => complete(struct(S.sets)) && S.P.edit == null && S.P.key == null;
+function fixKind() {
+  if (canKind(S.P.kind)) return;
+  const k = ['chow', 'peng', 'kong', 'pair'].find(x => canKind(x));
+  if (k) { S.P.kind = k; S.P.key = null; if (k === 'chow' && (S.P.suit === 'w' || S.P.suit === 'g')) S.P.suit = 'c'; }
+}
+function isSingle(w) {
+  const s = S.sets[w.s];
+  if (s.kind === 'pair') return true;
+  if (s.kind !== 'chow') return false;
+  const lo = +s.tiles[0][0];
+  return w.t === 1 || (lo === 1 && w.t === 2) || (lo === 7 && w.t === 0);
+}
+function winText(w) {
+  const s = S.sets[w.s], t = s.tiles[w.t];
+  let how = 'finishing a peng';
+  if (s.kind === 'pair') how = 'finishing the pair';
+  else if (s.kind === 'chow') { const lo = +s.tiles[0][0]; how = w.t === 1 ? 'the middle of a chow' : ((lo === 1 && w.t === 2) || (lo === 7 && w.t === 0)) ? 'the edge of a chow' : 'finishing a chow'; }
+  return `<b>${tileName(t)}</b>, ${how}`;
+}
+
+/* ---------- scoring: the engine in scoring.js does the work ---------- */
+const E = MojanglesScoring;
+const RULE_TEXT = {
+  base: 'Every regular win starts with the base. It is a house setting; change it in Settings.',
+  conc: 'No exposed sets, won on a discard. A concealed kong does not break a concealed hand.',
+  self: 'You drew the winning tile yourself.',
+  cs: 'No exposed sets and self-drawn. The 3 is the total; it replaces Concealed hand and Self-draw.',
+  single: 'Only one tile could complete the hand: a middle tile, an edge tile or the pair. The app works this out from the winning tile you tapped.',
+  halfexp: 'All five sets exposed, then self-drawn. Includes the self-draw and single-winning-tile points.',
+  fullexp: 'All five sets exposed, won on a discard. Includes the single-winning-tile point. A concealed kong does not count as exposed.',
+  lastdraw: 'Self-draw on the final tile before the reserved 8 rows.',
+  lastdisc: 'Win on the discard that follows the final draw.',
+  rob: 'Win on the tile another player adds to an exposed peng to make a kong.',
+  repl: 'Win on the tile drawn to replace a kong or a flower. The self-draw points also apply.',
+  flowers: '1 point per flower tile.',
+  noflower: 'The hand has no flower tiles.',
+  honors: '1 point per peng or kong of a wind or dragon. Counted per set, not per tile. An honor pair scores nothing. Sets that form a wind or dragon hand do not collect it.',
+  nohonor: 'The hand has no winds or dragons.',
+  nofh: 'The 3 is the total; it replaces No flowers and No honors.',
+  ekong: '1 point per exposed kong.',
+  ckong: '2 points per concealed kong. A concealed kong also counts as a concealed peng.',
+  cp2: 'Two pengs made entirely from tiles you drew yourself. A peng completed by the winning discard counts as exposed (a house setting).',
+  cp3: 'Three pengs made entirely from tiles you drew yourself. A peng completed by the winning discard counts as exposed (a house setting).',
+  cp4: 'Four pengs made entirely from tiles you drew yourself. Adds to All pengs if the fifth set is also a peng.',
+  cp5: 'All five sets are pengs you drew yourself. Includes All pengs.',
+  kong4: 'The hand has four kongs. Includes the concealed-peng lines up to four. The per-kong points still add.',
+  kong5: 'All five sets are kongs. Includes Five concealed pengs and All pengs. The per-kong points still add.',
+  smallchow: 'Five chows and a pair. Flowers are allowed and score on top. The pair may be honors.',
+  bigchow: 'Five chows and a pair, with no flowers and no honors. Includes the 3 points for No flowers and no honors.',
+  match3: 'Pengs of the same number in all three suits.',
+  consec3: 'Pengs of three consecutive numbers in one suit.',
+  consec4: 'Pengs of four consecutive numbers in one suit.',
+  consec5: 'Pengs of five consecutive numbers in one suit.',
+  allpeng: 'All five sets are pengs or kongs, exposed or concealed.',
+  pairs8: 'Seven pairs plus a three-of-a-kind. Four of a kind counts as two pairs and cannot be a kong.',
+  halfflush: 'One suit plus honors.',
+  fullflush: 'One suit only. Also collects the No honors point.',
+  wind3: 'Pengs of three different winds. These pengs do not also collect the honor-set point.',
+  smallwinds: 'Pengs of three winds, with the pair in the fourth wind. These pengs do not also collect the honor-set point.',
+  bigwinds: 'Pengs of all four winds. These pengs do not also collect the honor-set point.',
+  smalldragons: 'Pengs of two dragons, with the pair in the third dragon. These pengs do not also collect the honor-set point.',
+  bigdragons: 'Pengs of all three dragons. These pengs do not also collect the honor-set point.',
+  allhonor: 'Every set is a peng of winds or dragons. Includes All pengs. These pengs do not also collect the honor-set point.',
+  min: "The hand's only scoring is a single point, not counting the base or the dealer bonus. It scores 5 in place of that 1.",
+  f7: 'You hold seven flowers and another player holds the eighth. Only that player pays. A flat value.',
+  f8: 'You hold all eight flowers. The hand ends immediately and all three players pay. A flat value.',
+};
+const RULES = {};
+Object.keys(E.LINES).forEach(id => RULES[id] = [`${E.LINES[id][1]} (${E.LINES[id][2]})`, RULE_TEXT[id]]);
+const SPEC = { self: [['lastdraw', 'Last tile of the wall (海底撈月)'], ['repl', 'After a kong or flower (槓上開花)']], discard: [['lastdisc', 'Last discard of the hand (河底撈魚)'], ['rob', 'Robbed a kong (搶槓)']] };
+function score() {
+  return E.score({ sets: S.sets, win: S.win, how: S.how, flowers: S.flowers, spec: S.spec, dealer: S.dealer, run: S.run }, S.set);
+}
+function flowerScore() {
+  return E.scoreFlowerWin({ count: S.fw, dealer: S.dealer === 'discarder' ? 'payer' : S.dealer, run: S.run }, S.set);
+}
+const bonus = () => 1 + 2 * S.run;
+const dealerIn = () => S.how === 'self' || S.dealer !== 'other';
+const ord = n => ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'][n] || (n + 1) + 'th';
+
+/* ---------- pieces ---------- */
+function tile(t, cls = '', attrs = '', tag = 'span') {
+  const inner = honor(t) ? `<span class="n">${t}</span>` : `<span class="n">${t[0]}</span>${t[1] === 'c' ? '<i class="wan">萬</i>' : t[1] === 'd' ? DOT : BAM}`;
+  return `<${tag} class="t ${honor(t) ? 'h s-h' : 's-' + t[1]} ${cls}" ${attrs}>${inner}</${tag}>`;
+}
+function bar(title, back, tools = true) {
+  return `<div class="bar">${back ? `<button class="rb" data-a="back" aria-label="Back">${BACK}</button>` : ''}<h1>${title}</h1>${tools ? `<button class="rb i" data-a="tour" aria-label="How this screen works">i</button><button class="rb" data-a="menu" aria-label="More">${MORE}</button>` : ''}</div>`;
+}
+function handView(max, min, mode) {
+  // mode: 'tray' (tap a set), 'pick' (tap the winning tile), 'show'
+  let items = S.sets.map((s, i) => ({ s, i }));
+  const pt = pending();
+  if (mode === 'tray') {
+    if (S.P.edit != null) items[S.P.edit] = { s: { kind: S.P.kind, conc: S.P.conc, tiles: pt || S.sets[S.P.edit].tiles }, i: S.P.edit, fresh: true };
+    else if (pt) items.push({ s: { kind: S.P.kind, conc: S.P.conc, tiles: pt }, fresh: true });
+  }
+  const chips = items.map(({ s, i, fresh }) => {
+    if (fresh) return `<button class="chip new" data-a="unpick" aria-label="${setName(s)}, not added yet. Tap to cancel">${s.tiles.map(t => tile(t, 'dash')).join('')}</button>`;
+    const c = (s.conc || s.kind === 'pair') ? 'conc' : '';
+    if (mode === 'tray') return `<button class="chip ${c}" data-a="edit" data-i="${i}" aria-label="${s.kind === 'pair' ? '' : s.conc ? 'Concealed ' : 'Exposed '}${setName(s)}. Tap to change or remove">${s.tiles.map(t => tile(t)).join('')}</button>`;
+    const can = mode === 'pick' && s.kind !== 'kong' && (s.conc || s.kind === 'pair');
+    return `<div class="chip ${c} ${mode === 'pick' && !can ? 'faint' : ''}">${s.tiles.map((t, j) => {
+      const won = S.win && S.win.s === i && S.win.t === j ? 'won' : '';
+      return can ? tile(t, won, `data-a="wintile" data-s="${i}" data-t="${j}" aria-label="${tileName(t)}${won ? ', winning tile' : ''}"`, 'button') : tile(t, won);
+    }).join('')}</div>`;
+  }).join('');
+  return `<div class="hand grow" data-fit="${max},${min}">${chips}</div>`;
+}
+
+/* ---------- screens ---------- */
+function vTitle() {
+  return `<button class="title" data-a="start" aria-label="Mojangles, Mahjong Score Calculator. Tap to start">${document.getElementById('splash').innerHTML}<small>Tap to start</small></button>`;
+}
+function vPad() {
+  const P = S.P, done = handDone(), pt = pending(), lab = S.set.labels;
+  const c = struct(S.sets);
+  const hint = S.sets.length === 0 && !pt ? '<div class="empty">Your hand appears here. Choose a kind of set and a tile below, then press Add.</div>' : '';
+  const types = KINDS.map(([k, name, n]) => {
+    const inner = k === 'chow' ? '<span class="mini out"><i>1</i><i>2</i><i>3</i></span>' : `<span class="mini">${'<i></i>'.repeat(n)}</span>`;
+    return `<button class="key ${P.kind === k ? 'on' : ''}" data-a="kind" data-k="${k}" aria-label="${name}" ${canKind(k) ? '' : 'disabled'}>${inner}${lab ? `<span class="lbl">${name}</span>` : ''}</button>`;
+  }).join('');
+  const suits = SUITS.map(([s, l, g, name]) => `<button class="key ${P.suit === s ? 'on' : ''}" data-a="suit" data-s="${s}" aria-label="${name}" ${P.kind === 'chow' && (s === 'w' || s === 'g') ? 'disabled' : ''}><span class="corner">${l}</span><span class="sg sg-${s}">${g}</span>${lab ? `<span class="lbl">${name}</span>` : ''}</button>`).join('');
+  let grid;
+  if (P.suit === 'w' || P.suit === 'g') {
+    grid = `<div class="grid ${P.suit}">${(P.suit === 'w' ? WINDS : DRAGONS).map(t => `<button class="key ${P.key === t ? 'on' : ''}" data-a="key" data-v="${t}" aria-label="${NAME[t]}" ${canTiles(tilesFor(P.kind, P.suit, t)) ? '' : 'disabled'}><span class="corner">${LET[t]}</span>${t}</button>`).join('')}</div>`;
+  } else {
+    grid = `<div class="grid">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => {
+      const ok = !(P.kind === 'chow' && n > 7) && canTiles(tilesFor(P.kind, P.suit, n));
+      return `<button class="key ${P.key === n ? 'on' : ''}" data-a="key" data-v="${n}" ${ok ? '' : 'disabled'}>${n}${P.kind === 'chow' && n <= 7 ? `<small>${n} ${n + 1} ${n + 2}</small>` : ''}</button>`;
+    }).join('')}</div>`;
+  }
+  const cta = done ? '<button class="cta" data-a="next">Continue</button>' : `<button class="cta" data-a="add" ${pt ? '' : 'disabled'}>${P.edit != null ? 'Replace' : 'Add'}</button>`;
+  const pairOnly = P.kind === 'pair';
+  return `<div class="app">${bar(eightPairs(c) && done ? 'Build the hand · eight pairs' : 'Build the hand', false)}
+  <div class="tray" id="tray" style="display:flex;flex-direction:column">${hint}${handView(40, 22, 'tray')}</div>
+  <div class="padctl ${done ? 'dim' : ''}" ${done ? 'inert' : ''}>
+  <div class="seg" id="seg"><button class="${P.conc || pairOnly ? 'on' : ''}" data-a="conc" data-v="1" ${pairOnly ? 'disabled' : ''}>Concealed</button><button class="${!P.conc && !pairOnly ? 'on' : ''}" data-a="conc" data-v="0" ${pairOnly ? 'disabled' : ''}>Exposed</button></div>
+  <div class="types" id="types">${types}</div>
+  <div class="keys" id="keys"><div class="suits">${suits}</div>${grid}</div></div>
+  ${cta}</div>`;
+}
+function vWin() {
+  const self = S.how === 'self';
+  const st = S.win ? `${tile(S.sets[S.win.s].tiles[S.win.t], 'won')}<span>${winText(S.win)}</span>` : `<span class="t dash"></span><span>No winning tile chosen yet</span>`;
+  return `<div class="app">${bar('The win', true)}
+  <div class="card grow" id="handcard" style="gap:10px"><div class="cap">Tap the winning tile</div>${handView(40, 20, 'pick')}<div class="status">${st}</div></div>
+  <div class="card" id="how"><div class="cap">How was it won?</div><div class="seg"><button class="${self ? '' : 'on'}" data-a="how" data-v="discard">Discard (放槍)</button><button class="${self ? 'on' : ''}" data-a="how" data-v="self">Self-draw (自摸)</button></div></div>
+  <div class="card" id="flw"><div class="cap">Flowers (花)</div><div class="flw">${[0, 1, 2, 3, 4, 5, 6, 7].map(n => `<button class="${S.flowers === n ? 'on' : ''}" data-a="flowers" data-v="${n}" aria-label="${n} flowers">${n}</button>`).join('')}</div></div>
+  <div class="card" id="spc"><div class="cap">Anything special? Tap any that apply</div>${SPEC[S.how].map(([id, l]) => `<button class="opt ${S.spec.includes(id) ? 'on' : ''}" data-a="spec" data-v="${id}" aria-pressed="${S.spec.includes(id)}"><span>${l}</span><span class="box"></span></button>`).join('')}</div>
+  <button class="cta" data-a="next" ${S.win ? '' : 'disabled'}>Continue</button></div>`;
+}
+function bonusText() {
+  if (!dealerIn()) return ['No dealer bonus', 'the dealer is not paying'];
+  const who = S.dealer === 'winner' ? (S.how === 'self' ? 'paid by all three' : 'paid by the discarder') : S.dealer === 'discarder' ? 'paid by the discarder' : 'paid by the dealer';
+  return [`+${bonus()} point${bonus() > 1 ? 's' : ''}`, who];
+}
+function vDealer() {
+  const opts = S.how === 'self' ? [['winner', 'The winner'], ['other', 'Another player']] : [['winner', 'The winner'], ['discarder', 'The discarder'], ['other', 'Someone else']];
+  const [b1, b2] = bonusText(), on = dealerIn();
+  const sp = S.spec.length ? S.spec.map(id => RULES[id][0].replace(/ \(.*\)/, '')).join(', ') : 'None';
+  return `<div class="app">${bar('The dealer', true)}
+  <div class="card" id="who"><div class="cap">Who was the dealer? (莊家)</div><div class="seg ${opts.length === 3 ? 'three' : ''}">${opts.map(([v, l]) => `<button class="${S.dealer === v ? 'on' : ''}" data-a="dealer" data-v="${v}">${l}</button>`).join('')}</div></div>
+  <div class="card" id="run"><div class="cap">Dealer's run (連莊; hands already held):</div><div class="step" ${on ? '' : 'style="opacity:.4"'}><button data-a="run" data-v="-1" aria-label="One fewer" ${S.run > 0 && on ? '' : 'disabled'}>−</button><div class="v">${S.run}</div><button data-a="run" data-v="1" aria-label="One more" ${on ? '' : 'disabled'}>+</button><div class="side">Dealer bonus<b>${on ? b1 : 'none'}</b></div></div></div>
+  <div class="card grow" id="chk" style="gap:10px"><div class="cap">Last check before scoring</div>${handView(40, 16, 'show')}
+  <div><div class="kv"><span>Won by</span><span>${S.how === 'self' ? 'Self-draw (自摸)' : 'Discard (放槍)'}</span></div><div class="kv"><span>Flowers (花)</span><span>${S.flowers}</span></div><div class="kv"><span>Special</span><span>${sp}</span></div><div class="kv"><span>Dealer bonus</span><span>${b1}, ${b2}</span></div></div></div>
+  <button class="cta" data-a="next">Score</button></div>`;
+}
+function payout(total) {
+  const b = bonus();
+  if (S.how === 'self') {
+    if (S.dealer === 'winner') return `<div class="cap">The dealer drew it: all three pay the bonus too</div><div class="cells"><div class="cell"><div class="a">Each player pays</div><div class="b">${total + b}${pts(total + b)}</div><div class="c">${total} + ${b} bonus</div></div><div class="cell"><div class="a">Dealer bonus</div><div class="b">+${b}${pts(b)}</div><div class="c">${ord(S.run)} hand</div></div><div class="cell k"><div class="a">Winner gets</div><div class="b">${3 * (total + b)}${pts(3 * (total + b))}</div><div class="c">in total</div></div></div>`;
+    return `<div class="cap">Self-draw: all three players pay</div><div class="cells"><div class="cell"><div class="a">Dealer pays</div><div class="b">${total + b}${pts(total + b)}</div><div class="c">${total} + ${b} bonus</div></div><div class="cell"><div class="a">Other two pay</div><div class="b">${total}${pts(total)}</div><div class="c">each</div></div><div class="cell k"><div class="a">Winner gets</div><div class="b">${3 * total + b}${pts(3 * total + b)}</div><div class="c">in total</div></div></div>`;
+  }
+  const sub = S.dealer === 'other' ? 'No dealer bonus: neither player<br>was the dealer' : `${total} + ${b} dealer bonus. The ${S.dealer}<br>was the dealer, on a ${ord(S.run)} hand`;
+  return `<div class="cap">Discard win: one player pays</div><div class="paybar"><div><div class="a">The discarder pays the winner</div><div class="c">${sub}</div></div><div class="b">${total + (S.dealer === 'other' ? 0 : b)}</div></div>`;
+}
+const pts = n => `<span class="pts">${Math.abs(parseInt(n, 10)) === 1 ? 'pt' : 'pts'}</span>`;
+const cells = arr => arr.map(([a, b, c, k]) => `<div class="cell ${k ? 'k' : ''}"><div class="a">${a}</div><div class="b">${b}${pts(b)}</div><div class="c">${c}</div></div>`).join('');
+function lead(o) {
+  const top = o.big != null ? `<div class="hero"><div class="big">${o.big}${pts(o.big)}</div><div><div class="who">${o.who}</div></div></div>` : `<div class="duo">${o.duo.map(([n, who]) => `<div><div class="big">${n}${pts(n)}</div><div class="who">${who}</div></div>`).join('')}</div>`;
+  return `${top}<div class="cells sub c${o.sub.length}">${cells(o.sub)}</div>`;
+}
+function payLead(total) {
+  const b = bonus(), hand = ['Hand', total, 'before the dealer bonus'];
+  if (S.how === 'self') {
+    if (S.dealer === 'winner') return lead({ big: total + b, who: 'The three players<br>pay the winner', sub: [hand, ['Dealer bonus', '+' + b, `winner's ${ord(S.run)} hand`], ['Winner gets', 3 * (total + b), 'in total', 1]] });
+    return lead({ duo: [[total + b, 'The dealer pays<br>the winner'], [total, 'The other two players<br>pay the winner']], sub: [hand, ['Dealer bonus', '+' + b, `dealer's ${ord(S.run)} hand`], ['Winner gets', 3 * total + b, 'in total', 1]] });
+  }
+  const db = S.dealer === 'other' ? ['Dealer bonus', 0, 'neither player was the dealer'] : ['Dealer bonus', '+' + b, `the ${S.dealer} was the dealer, ${ord(S.run)} hand`];
+  return lead({ big: total + (S.dealer === 'other' ? 0 : b), who: 'The discarder pays<br>the winner', sub: [hand, db] });
+}
+function linesCard(r, totalLabel) {
+  const inc = r.included, n = inc.length;
+  const skip = n ? `<div class="skip"><button data-a="open" aria-expanded="${S.open}"><span>${n} line${n > 1 ? 's' : ''} did not count</span>${CHEV(S.open)}</button>${S.open ? inc.map(l => `<div class="row"><span><s>${l.name} (${l.zh})</s><br>${l.by === 'min' ? 'Replaced by the minimum hand' : 'Part of ' + l.byName}</span><s>${l.points}</s></div>`).join('') : ''}</div>` : '';
+  return `<div class="card grow lines" id="lines"><div class="cap" style="padding-bottom:8px">How it adds up. Tap a line for the rule</div>
+  ${r.lines.map(l => `<button class="ln" data-a="rule" data-v="${l.id}"><span><b>${l.name} (${l.zh})</b> <em>${l.id === 'base' ? 'base' : l.note}</em></span><span class="p">${l.points}</span></button>`).join('')}
+  <div class="tot"><span>${totalLabel}</span><span>${r.total}</span></div>${skip}</div>`;
+}
+function vResult() {
+  const r = score();
+  if (!r.ok) return `<div class="app">${bar('Result', true)}<div class="card grow"><div class="cap">This hand cannot be scored</div><div style="font-size:14px;line-height:1.5">${r.errors.join('<br>')}</div></div><button class="cta" data-a="back">Back</button></div>`;
+  return `<div class="app">${bar('Result', true)}
+  <div class="card" id="hero" style="gap:12px;padding:16px">${S.set.payFirst ? payLead(r.total) : `<div class="hero"><div class="big">${r.total}${pts(r.total)}</div><div><div class="s">The hand's points,<br>before the dealer bonus</div></div></div>${payout(r.total)}`}</div>
+  ${linesCard(r, S.set.payFirst ? 'Hand' : 'Total')}
+  <button class="cta" data-a="newhand">New hand</button></div>`;
+}
+function vFlower() {
+  const o = (n, name, sub) => `<button class="big2 ${S.fw === n ? 'on' : ''}" data-a="fw" data-v="${n}"><span><div class="a">${name}</div><div class="c">${sub}</div></span><span class="b">${n === 7 ? 20 : 40}</span></button>`;
+  const fd = S.set.flowerDealer, b = bonus();
+  const opts = S.fw === 7 ? [['winner', 'The winner'], ['discarder', 'Eighth-flower holder'], ['other', 'Someone else']] : [['winner', 'The winner'], ['other', 'Another player']];
+  const on = S.fw === 8 || S.dealer !== 'other';
+  const dealer = fd ? `<div class="card" id="who"><div class="cap">Who was the dealer? (莊家)</div><div class="seg ${opts.length === 3 ? 'three' : ''}">${opts.map(([v, l]) => `<button class="${S.dealer === v ? 'on' : ''}" data-a="dealer" data-v="${v}">${l}</button>`).join('')}</div></div>
+  <div class="card" id="run"><div class="cap">Dealer's run (連莊; hands already held):</div><div class="step" ${on ? '' : 'style="opacity:.4"'}><button data-a="run" data-v="-1" aria-label="One fewer" ${S.run > 0 && on ? '' : 'disabled'}>−</button><div class="v">${S.run}</div><button data-a="run" data-v="1" aria-label="One more" ${on ? '' : 'disabled'}>+</button><div class="side">Dealer bonus<b>${on ? '+' + b : 'none'}</b></div></div></div>` : '';
+  return `<div class="app">${bar('Flower win', true)}
+  ${o(7, 'Seven flowers (七搶一)', 'You hold seven and another player<br>holds the eighth. Only that player pays.')}
+  ${o(8, 'Eight flowers (八朵花)', 'You hold all eight. The hand ends<br>and all three players pay.')}
+  <div class="card"><div class="cap">A flat value</div><div style="font-size:14px;line-height:1.5">No per-flower points${S.set.flowerBase ? '. Your settings add the base for winning' : ', no base'}${fd ? '. Your settings add the dealer bonus' : ' and no dealer bonus'}.</div></div>
+  ${dealer}<div class="grow"></div><button class="cta" data-a="next">Score</button></div>`;
+}
+function vFResult() {
+  const r = flowerScore(), p = r.payments, b = r.dealerBonus, fd = S.set.flowerDealer;
+  const one = S.fw === 7, flat = ['Flower win', r.total, 'a flat value'];
+  const bonusCell = b ? ['Dealer bonus', '+' + b, S.dealer === 'winner' ? `winner's ${ord(S.run)} hand` : `paid by the dealer, ${ord(S.run)} hand`] : ['Dealer bonus', 0, fd ? 'the dealer is not involved' : 'does not apply'];
+  let top, old;
+  if (p.length === 2) {
+    top = lead({ duo: [[p[0].amount, 'The dealer pays<br>the winner'], [p[1].amount, 'The other two players<br>pay the winner']], sub: [flat, ['Dealer bonus', '+' + b, `dealer's ${ord(S.run)} hand`], ['Winner gets', r.collects, 'in total', 1]] });
+    old = `<div class="cap">Eight flowers: all three players pay</div><div class="cells">${cells([['Dealer pays', p[0].amount, `${r.total} + ${b} bonus`], ['Other two pay', p[1].amount, 'each'], ['Winner gets', r.collects, 'in total', 1]])}</div>`;
+  } else if (one) {
+    top = lead({ big: p[0].amount, who: 'The eighth-flower holder<br>pays the winner', sub: [flat, bonusCell] });
+    old = `<div class="cap">Seven flowers: one player pays</div><div class="paybar"><div><div class="a">The eighth-flower holder pays</div><div class="c">${b ? `${r.total} + ${b} dealer bonus` : 'A flat value, no dealer bonus'}</div></div><div class="b">${p[0].amount}</div></div>`;
+  } else {
+    top = lead({ big: p[0].amount, who: 'The three players<br>pay the winner', sub: [flat, bonusCell, ['Winner gets', r.collects, 'in total', 1]] });
+    old = `<div class="cap">Eight flowers: all three players pay</div><div class="cells">${cells([['Each player pays', p[0].amount, b ? `${r.total} + ${b} bonus` : 'flat'], bonusCell, ['Winner gets', r.collects, 'in total', 1]])}</div>`;
+  }
+  return `<div class="app">${bar('Result', true)}
+  <div class="card" id="hero" style="gap:12px;padding:16px">${S.set.payFirst ? top : `<div class="hero"><div class="big">${r.total}${pts(r.total)}</div><div><div class="s">A flower win:<br>a flat value</div></div></div>${old}`}</div>
+  ${linesCard(r, 'Total')}
+  <button class="cta" data-a="newhand">New hand</button></div>`;
+}
+function vSettings() {
+  const sw = (k, a, c, first) => `<button class="srow" data-a="toggle" data-v="${k}" role="switch" aria-checked="${S.set[k]}"><span><div class="a">${a}</div><div class="c">${c}</div></span><span class="sw ${S.set[k] ? 'on' : ''}"><i></i></span></button>`;
+  return `<div class="app">${bar('Settings', true, false)}
+  <div class="cap" style="padding:8px 8px 0">House rules</div>
+  <div class="card" style="gap:0;padding:0 16px"><button class="srow" data-a="basedlg"><span><div class="a">Base for winning</div><div class="c">Added to every regular win</div></span><span style="font-size:20px;font-weight:700">${S.set.base} ›</span></button>
+  ${sw('pengExposed', 'Discard-finished peng is exposed', 'A peng completed by the winning discard')}${sw('flowerBase', 'Flower wins add the base', 'Seven and eight flowers')}${sw('flowerDealer', 'Flower wins add the dealer bonus', 'Seven and eight flowers')}</div>
+  <div class="cap" style="padding:12px 8px 0">Labels</div>
+  <div class="card" style="gap:0;padding:0 16px">${sw('labels', 'Words on the pad buttons', 'Names under the suit and set icons')}</div>
+  <div class="cap" style="padding:12px 8px 0">Result screen</div>
+  <div class="card" style="gap:0;padding:0 16px">${sw('payFirst', 'Result leads with the payout', 'Off: the hand\'s points lead instead')}</div>
+  <div class="grow"></div><button class="cta ghost" data-a="defaults">Restore house defaults</button></div>`;
+}
+
+/* ---------- overlays ---------- */
+const TOURS = {
+  pad: [['#tray', 'Your hand', 'Each set appears here as you add it. <b>Shaded</b> sets are concealed. <b>Unshaded</b> sets are exposed. A <b>dashed</b> set is not added yet. Tap any set to change or remove it.'],
+    ['#seg', 'Concealed or exposed', 'Concealed: you drew every tile yourself. Exposed: laid down using a discard. Set this before you add the set.'],
+    ['#types', 'The kind of set', 'From the left: pair, chow, peng, kong. A regular hand is five sets and a pair. Eight pairs is seven pairs and one peng.'],
+    ['#keys', 'The tile', 'Choose the suit on the left: characters, dots, bamboos, winds, dragons. Then tap the tile. For a chow, tap its lowest number.'],
+    ['.cta', 'Add, then Continue', 'Add puts the dashed set into the hand. When the hand is complete, this button becomes Continue.']],
+  win: [['#handcard', 'The winning tile', 'Tap the tile that completed the hand. Exposed sets and kongs are faded because the winning tile cannot be in them.'],
+    ['#how', 'Discard or self-draw', 'Discard: another player threw the tile. Self-draw: you drew it from the wall.'],
+    ['#flw', 'Flowers', 'Tap how many flower tiles you hold. Seven or eight is a flower win, in the More menu on the first screen.'],
+    ['#spc', 'Special wins', 'Each one adds 1 point. The list changes with how the hand was won.']],
+  dealer: [['#who', 'The dealer', 'The dealer bonus applies when the dealer wins or the dealer pays.'],
+    ['#run', "The dealer's run (連莊)", 'Count the hands in a row this dealer has already held, whether won or drawn. None is +1, one is +3, two is +5, and so on.'],
+    ['#chk', 'Last check', 'Look the hand over. Back takes you one step left without losing anything.']],
+  result: [['#hero', 'The score', "What is paid and by whom, with the hand's points and the dealer bonus shown separately."],
+    ['#lines', 'How it adds up', 'Every line that counted. Tap a line to read its rule.']],
+};
+TOURS.fresult = TOURS.result;
+function vOverlay() {
+  const o = S.ov; if (!o) return '';
+  if (o.t === 'menu') {
+    const items = (S.screen === 'pad' ? [['flower', 'Flower win']] : []).concat([['askreset', 'Reset hand'], ['settings', 'Settings']]);
+    return `<div class="ov"><button class="scrim" style="background:transparent" data-a="close" aria-label="Close menu"></button><div class="menu" role="menu">${items.map(([a, l]) => `<button role="menuitem" class="${a === 'askreset' ? 'dng' : ''}" data-a="${a}">${l}</button>`).join('')}</div></div>`;
+  }
+  if (o.t === 'reset') return `<div class="ov"><button class="scrim" data-a="close" aria-label="Cancel"></button><div class="dlg" role="dialog" aria-label="Reset this hand?"><h2>Reset this hand?</h2><p>Every set, the winning tile and the dealer details will be cleared. This cannot be undone.</p><div class="two"><button data-a="close">Cancel</button><button class="k dng" data-a="reset">Reset</button></div></div></div>`;
+  if (o.t === 'base') return `<div class="ov"><button class="scrim" data-a="close" aria-label="Cancel"></button><div class="dlg" role="dialog" aria-label="Base for winning"><h2>Base for winning</h2><p>Points added to every regular win. Any whole number.</p><div class="step" style="justify-content:center;margin-top:6px"><button data-a="basev" data-v="-1" aria-label="One fewer" ${o.v > 0 ? '' : 'disabled'}>−</button><div class="v" style="width:70px;font-size:40px">${o.v}</div><button data-a="basev" data-v="1" aria-label="One more">+</button></div><div class="two"><button data-a="close">Cancel</button><button class="k" data-a="basesave">Save</button></div></div></div>`;
+  if (o.t === 'rule') { const r = RULES[o.id]; return `<div class="ov"><button class="scrim" data-a="close" aria-label="Close"></button><div class="sheet" role="dialog" aria-label="${r[0]}"><div class="grab"></div><h2>${r[0]}</h2><p>${r[1]}</p><button class="cta" style="margin-top:8px" data-a="close">Done</button></div></div>`; }
+  if (o.t === 'set') {
+    const s = S.sets[o.i], rest = S.sets.filter((_, i) => i !== o.i), t = s.tiles[0];
+    const acts = [['change', 'Change the tile']];
+    if (s.kind === 'peng' && canKind('kong', rest) && canTiles(Array(4).fill(t), rest)) acts.push(['tokong', 'Make it a kong']);
+    if (s.kind === 'kong') acts.push(['topeng', 'Make it a peng']);
+    if (s.kind !== 'pair') acts.push(['flip', s.conc ? 'Switch to exposed' : 'Switch to concealed']);
+    return `<div class="ov"><button class="scrim" data-a="close" aria-label="Close"></button><div class="sheet" role="dialog" aria-label="${setName(s)}"><div class="grab"></div><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><h2>${setName(s)}</h2><p style="color:var(--ink2);font-size:13px">${s.kind === 'pair' ? 'Pair' : s.conc ? 'Concealed' : 'Exposed'}</p></div><div class="hand"><div class="chip">${s.tiles.map(x => tile(x)).join('')}</div></div></div>${acts.map(([a, l]) => `<button class="act" data-a="${a}">${l}</button>`).join('')}<button class="act out dng" data-a="remove">Remove this set</button><button class="cta" data-a="close">Done</button></div></div>`;
+  }
+  if (o.t === 'tour') {
+    const steps = TOURS[S.screen], st = steps[o.i], last = o.i === steps.length - 1;
+    return `<div class="ov"><div class="spot" id="spot"></div><div class="tour" id="tourcard" role="dialog" aria-label="${st[1]}"><div class="hd"><h2 style="margin:0;font-size:18px">${st[1]}</h2><span>${o.i + 1} of ${steps.length}</span></div><p style="margin:0;font-size:14px;line-height:1.5">${st[2]}</p><div class="ft"><button data-a="${o.i ? 'tourback' : 'close'}">${o.i ? 'Back' : 'Skip'}</button><button class="k" data-a="${last ? 'close' : 'tournext'}">${last ? 'Done' : 'Next'}</button></div></div></div>`;
+  }
+  return '';
+}
+
+/* ---------- render ---------- */
+const VIEWS = { title: vTitle, pad: vPad, win: vWin, dealer: vDealer, result: vResult, flower: vFlower, fresult: vFResult, settings: vSettings };
+const phone = document.getElementById('phone');
+function fitAll() {
+  phone.querySelectorAll('[data-fit]').forEach(el => {
+    const [max, min] = el.dataset.fit.split(',').map(Number);
+    for (let w = max; w >= min; w--) { el.style.fontSize = w + 'px'; if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) break; }
+  });
+}
+function placeTour() {
+  if (!S.ov || S.ov.t !== 'tour') return;
+  const tgt = phone.querySelector(TOURS[S.screen][S.ov.i][0]), spot = document.getElementById('spot'), card = document.getElementById('tourcard');
+  if (!tgt) return;
+  const p = phone.getBoundingClientRect(), r = tgt.getBoundingClientRect(), pad = 4;
+  const top = r.top - p.top - pad, h = r.height + pad * 2;
+  Object.assign(spot.style, { left: (r.left - p.left - pad) + 'px', top: top + 'px', width: (r.width + pad * 2) + 'px', height: h + 'px' });
+  const below = p.height - (top + h), ch = card.offsetHeight;
+  if (below >= ch + 20) card.style.top = (top + h + 10) + 'px';
+  else if (top >= ch + 20) card.style.top = (top - ch - 10) + 'px';
+  else card.style.top = Math.max(10, p.height - ch - 16) + 'px';
+}
+function render() {
+  phone.innerHTML = VIEWS[S.screen]() + vOverlay();
+  fitAll(); placeTour();
+}
+const touched = () => { S.win = null; S.open = false; };
+const A = {
+  start() { S.screen = 'pad'; },
+  kind(d) { S.P.kind = d.k; S.P.key = null; if (d.k === 'chow' && (S.P.suit === 'w' || S.P.suit === 'g')) S.P.suit = 'c'; },
+  suit(d) { S.P.suit = d.s; S.P.key = null; },
+  conc(d) { S.P.conc = d.v === '1'; },
+  key(d) { const v = isNaN(+d.v) ? d.v : +d.v; S.P.key = S.P.key === v ? null : v; },
+  unpick() { S.P.key = null; S.P.edit = null; fixKind(); },
+  add() {
+    const t = pending(); if (!t) return;
+    const s = { kind: S.P.kind, conc: S.P.kind === 'pair' ? true : S.P.conc, tiles: t };
+    if (S.P.edit != null) S.sets[S.P.edit] = s; else S.sets.push(s);
+    S.P.key = null; S.P.edit = null; touched(); fixKind();
+  },
+  edit(d) { S.ov = { t: 'set', i: +d.i }; },
+  change() { const i = S.ov.i, s = S.sets[i]; S.P = { kind: s.kind, conc: s.conc, suit: suitOf(s.tiles[0]), key: null, edit: i }; S.ov = null; },
+  tokong() { const s = S.sets[S.ov.i]; s.kind = 'kong'; s.tiles = Array(4).fill(s.tiles[0]); touched(); },
+  topeng() { const s = S.sets[S.ov.i]; s.kind = 'peng'; s.tiles = Array(3).fill(s.tiles[0]); touched(); },
+  flip() { const s = S.sets[S.ov.i]; s.conc = !s.conc; touched(); },
+  remove() { S.sets.splice(S.ov.i, 1); S.ov = null; S.P.edit = null; touched(); fixKind(); },
+  wintile(d) { S.win = { s: +d.s, t: +d.t }; },
+  how(d) { if (S.how !== d.v) { S.how = d.v; S.spec = []; if (S.dealer === 'discarder') S.dealer = 'other'; } },
+  flowers(d) { S.flowers = +d.v; },
+  spec(d) { S.spec = S.spec.includes(d.v) ? S.spec.filter(x => x !== d.v) : S.spec.concat(d.v); },
+  dealer(d) { S.dealer = d.v; },
+  run(d) { S.run = Math.max(0, S.run + +d.v); },
+  open() { S.open = !S.open; },
+  rule(d) { S.ov = { t: 'rule', id: d.v }; },
+  fw(d) { S.fw = +d.v; if (S.fw === 8 && S.dealer === 'discarder') S.dealer = 'other'; },
+  next() { S.screen = { pad: 'win', win: 'dealer', dealer: 'result', flower: 'fresult' }[S.screen]; S.open = false; },
+  back() { S.screen = { win: 'pad', dealer: 'win', result: 'dealer', flower: 'pad', fresult: 'flower', settings: S.from }[S.screen]; },
+  newhand() { Object.assign(S, freshHand(), { screen: 'pad' }); },
+  menu() { S.ov = { t: 'menu' }; },
+  close() { S.ov = null; },
+  askreset() { S.ov = { t: 'reset' }; },
+  reset() { Object.assign(S, freshHand(), { screen: 'pad', ov: null }); },
+  flower() { S.ov = null; S.dealer = 'other'; S.run = 0; S.screen = 'flower'; },
+  settings() { S.ov = null; S.from = S.screen; S.screen = 'settings'; },
+  toggle(d) { S.set[d.v] = !S.set[d.v]; saveSet(); },
+  basedlg() { S.ov = { t: 'base', v: S.set.base }; },
+  basev(d) { S.ov.v = Math.max(0, S.ov.v + +d.v); },
+  basesave() { S.set.base = S.ov.v; S.ov = null; saveSet(); },
+  defaults() { S.set = { ...DEF }; saveSet(); },
+  tour() { S.ov = { t: 'tour', i: 0 }; },
+  tournext() { S.ov.i++; },
+  tourback() { S.ov.i--; },
+};
+phone.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
+  const keep = S.ov && ['set'].includes(S.ov.t) && ['tokong', 'topeng', 'flip'].includes(el.dataset.a);
+  A[el.dataset.a](el.dataset);
+  if (keep) S.ov = null;
+  render();
+});
+window.addEventListener('resize', () => { fitAll(); placeTour(); });
+function start(data) {
+  if (data && data.S) S = data.S;
+  render();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitAll(); placeTour(); });
+}
+window.claude?.hot?.snapshot?.(() => ({ S }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__mj = { get S() { return S; }, A, render, score, flowerScore };
+</script>
+</body>
+</html>

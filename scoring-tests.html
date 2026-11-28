@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mojangles scoring tests</title>
+<style>
+  body { font: 15px/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #18211F; background: #ECF5F7; margin: 0; padding: 24px max(16px, env(safe-area-inset-left)); }
+  main { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 28px 0 8px; color: #1C435D; }
+  .sum { font-weight: 600; padding: 10px 14px; border-radius: 10px; display: inline-block; margin: 10px 0; }
+  .sum.ok { background: #247B68; color: #fff; } .sum.no { background: #B5503F; color: #fff; }
+  .case { background: #FFFDF7; border-radius: 12px; padding: 12px 14px; margin: 8px 0; border-left: 6px solid #247B68; }
+  .case.fail { border-left-color: #B5503F; }
+  .name { font-weight: 600; }
+  .hand { font-size: 17px; letter-spacing: .3px; margin: 4px 0; }
+  .meta { color: #5E6C67; font-size: 13px; }
+  table { border-collapse: collapse; margin-top: 6px; }
+  td { padding: 1px 14px 1px 0; } td.p { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.tot td { border-top: 1px solid #C3CCC8; font-weight: 600; }
+  tr.inc td { color: #93A09B; }
+  .bad { color: #B5503F; font-weight: 600; }
+  p.key { color: #5E6C67; }
+</style>
+</head>
+<body>
+<main>
+<h1>Mojangles scoring tests</h1>
+<p class="key">Each card is one hand. Brackets [ ] mark an exposed set; no brackets means concealed. The star follows the winning tile. c = characters, d = dots, b = bamboo. A green edge means the engine's answer matches the answer worked out by hand from the rules file.</p>
+<div id="out"></div>
+</main>
+<script src="scoring.js"></script>
+<script src="scoring-tests.js"></script>
+<script>
+  const T = MojanglesTests, res = T.run(), fails = res.filter(x => !x.pass).length;
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const SPEC = { lastdraw: 'last draw', repl: 'replacement tile', lastdisc: 'last discard', rob: 'robbed a kong' };
+  function meta(o) {
+    const m = [];
+    if (o.count) { if (o.dealer) m.push('dealer: ' + o.dealer); }
+    else { m.push(o.self ? 'Self-draw' : 'Discard'); m.push((o.f || 0) + ' flower' + (o.f === 1 ? '' : 's')); m.push('dealer: ' + (o.dealer || (o.self ? 'another player' : 'not involved'))); }
+    if (o.run) m.push('hands already held: ' + o.run);
+    (o.spec || []).forEach(s => m.push(SPEC[s]));
+    if (o.set && Object.keys(o.set).length) m.push('settings: ' + JSON.stringify(o.set));
+    return m.join(' · ');
+  }
+  let html = `<div class="sum ${fails ? 'no' : 'ok'}">${res.length - fails} of ${res.length} passed</div>`, group = '';
+  res.forEach(x => {
+    if (x.group !== group) { group = x.group; html += `<h2>${esc(group)}</h2>`; }
+    let body;
+    if (!x.r.ok) body = `<div class="${x.bad ? 'meta' : 'bad'}">Refused: ${esc(x.r.errors.join(' '))}</div>`;
+    else {
+      body = '<table>' + x.r.lines.map(l => `<tr><td>${esc(l.name)} (${l.zh})${l.note ? ' <span class="meta">' + esc(l.note) + '</span>' : ''}</td><td class="p">${l.points}</td></tr>`).join('')
+        + `<tr class="tot"><td>Hand</td><td class="p">${x.r.total}</td></tr>`
+        + x.r.included.map(l => `<tr class="inc"><td>${esc(l.name)}: counted within ${esc(l.byName)}</td><td class="p">(${l.points})</td></tr>`).join('')
+        + `</table><div class="meta">Pays: ${esc(T.payText(x.r.payments))}${x.r.dealerBonus ? ', including a dealer bonus of ' + x.r.dealerBonus : ''}. Winner collects ${x.r.collects}.</div>`;
+      if (!x.pass) body += `<div class="bad">${x.bad ? 'This hand should have been refused.' : 'Expected ' + esc(JSON.stringify(x.want)) + ', paying ' + esc(JSON.stringify(x.pay))}</div>`;
+    }
+    html += `<div class="case ${x.pass ? '' : 'fail'}"><div class="name">${esc(x.name)}</div><div class="hand">${esc(x.hand)}</div><div class="meta">${esc(meta(x.opts))}</div>${body}</div>`;
+  });
+  document.getElementById('out').innerHTML = html;
+</script>
+</body>
+</html>

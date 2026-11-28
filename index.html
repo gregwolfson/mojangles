@@ -67,11 +67,11 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .phone { position: relative; flex-shrink: 0; width: 390px; height: min(844px, calc(100vh - 40px)); background: var(--ground); overflow: hidden; border-radius: 30px; }
 @media (max-width: 520px) {
   .stage { flex-direction: column; align-items: stretch; gap: 0; padding: 0; }
-  html, body { background: var(--ground); overflow: hidden; }
+  html, body { background: #103F3A; overflow: hidden; }
   .phone { position: fixed; inset: 0; width: auto; height: auto; border-radius: 0; }
 }
 .phone::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: env(safe-area-inset-top, 0px); background: #103F3A; z-index: 5; }
-.app { height: 100%; box-sizing: border-box; padding-top: calc(14px + env(safe-area-inset-top, 0px)); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.app { height: 100%; box-sizing: border-box; padding-top: calc(14px + env(safe-area-inset-top, 0px)); padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
 .bar { height: 40px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; }
 .bar h1 { flex-grow: 1; margin: 0; font-size: 17px; font-weight: 700; }
 .rb { width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: 50%; background: var(--card); display: flex; align-items: center; justify-content: center; padding: 0; }
@@ -209,7 +209,7 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .ov { position: absolute; inset: 0; }
 .scrim { position: absolute; inset: 0; background: var(--scrim); border: 0; padding: 0; width: 100%; cursor: default; }
-.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 26px 26px 0 0; padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); border-radius: 26px 26px 0 0; padding: 10px 16px max(18px, env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; }
 .sheet .grab { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin-bottom: 6px; }
 .sheet h2, .dlg h2 { margin: 0; font-size: 18px; font-weight: 700; }
 .sheet p, .dlg p { margin: 0; font-size: 14px; line-height: 1.5; }

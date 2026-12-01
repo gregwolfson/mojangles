@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mojangles screen checks</title>
+<!-- Runs the checks in ui-tests.js against the real app, shown in the frame on the right. See that file for how to run this page. -->
+<style>
+  body { font: 15px/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #18211F; background: #ECF5F7; margin: 0; padding: 24px 16px; }
+  .wrap { max-width: 1180px; margin: 0 auto; display: flex; gap: 24px; align-items: flex-start; }
+  main { flex: 1 1 0; min-width: 0; }
+  iframe { flex: 0 0 390px; width: 390px; height: 780px; border: 0; border-radius: 24px; background: #D1E8EE; position: sticky; top: 16px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 28px 0 8px; color: #1C435D; }
+  p.key { color: #5E6C67; }
+  .sum { font-weight: 600; padding: 10px 14px; border-radius: 10px; display: inline-block; margin: 10px 0; background: #5E6C67; color: #fff; }
+  .sum.ok { background: #247B68; } .sum.no { background: #B5503F; }
+  .case { background: #FFFDF7; border-radius: 12px; padding: 10px 14px; margin: 8px 0; border-left: 6px solid #247B68; }
+  .case.fail { border-left-color: #B5503F; }
+  .bad { color: #B5503F; font-weight: 600; }
+  textarea { width: 100%; height: 120px; box-sizing: border-box; font: 12px ui-monospace, Menlo, monospace; }
+  @media (max-width: 900px) { .wrap { flex-direction: column; } iframe { position: static; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<main>
+<h1>Mojangles screen checks</h1>
+<p class="key">Each check opens the real app in the frame, presses its buttons, and reads the Result screen. A green edge means the screen showed the answer worked out by hand from the rules file.</p>
+<div id="sum" class="sum">Running…</div>
+<div id="out"></div>
+<h2>Record of this run</h2>
+<p class="key">To put this run in the test report, save the text below as tests/ui-results.json and run ./tests/run-tests.sh.</p>
+<textarea id="json" readonly></textarea>
+</main>
+<iframe id="app" title="The app under test"></iframe>
+</div>
+<script src="scoring-tests.js"></script>
+<script src="ui-tests.js"></script>
+<script>
+  const out = document.getElementById('out'), sum = document.getElementById('sum');
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  let group = '';
+  MojanglesUiTests.runAll(document.getElementById('app'), x => {
+    if (x.group !== group) { group = x.group; out.insertAdjacentHTML('beforeend', `<h2>${esc(group)}</h2>`); }
+    out.insertAdjacentHTML('beforeend', `<div class="case ${x.pass ? '' : 'fail'}">${x.n}. ${esc(x.name)}${x.pass ? '' : `<div class="bad">${esc(x.detail)}</div>`}</div>`);
+  }).then(res => {
+    const fails = res.filter(x => !x.pass).length;
+    sum.className = 'sum ' + (fails ? 'no' : 'ok');
+    sum.textContent = `${res.length - fails} of ${res.length} passed`;
+    window.UI_RESULTS = { date: new Date().toISOString().slice(0, 10), browser: (navigator.userAgent.match(/(Chrome|Firefox|Version)\/\d+/) || ['a browser'])[0].replace('Version', 'Safari').replace('/', ' '), total: res.length, failed: res.filter(x => !x.pass).map(x => ({ n: x.n, detail: x.detail })) };
+    document.getElementById('json').value = JSON.stringify(window.UI_RESULTS, null, 1);
+  });
+</script>
+</body>
+</html>

@@ -13,7 +13,32 @@
  *     dealer:  'winner' | 'discarder' | 'other',
  *     run:     hands the dealer has already held (0 = first hand as dealer)
  *   }
- * Tiles: a number and a suit letter ('5c' characters, '5d' dots, '5b' bamboo), or one honor character.
+ * Tiles: a number and a suit letter ('5c' characters, '5d' dots, '5b' bamboo), or one honor character
+ * (winds 東 南 西 北, dragons 中 發 白). A chow lists its tiles lowest first. conc: true = concealed.
+ * Eight pairs is entered as seven sets of kind 'pair' and one of kind 'peng'.
+ *
+ * Settings (all optional; DEFAULTS below):
+ *   base          points for winning, added to every regular hand
+ *   pengExposed   true = a peng finished by the winning discard does not count as a concealed peng
+ *   flowerBase    true = a seven- or eight-flower win also gets the base
+ *   flowerDealer  true = a seven- or eight-flower win also gets the dealer bonus
+ *
+ * score() and scoreFlowerWin() return:
+ *   {
+ *     ok:          false if the hand cannot be scored; then errors lists why and nothing else is set
+ *     errors:      [text, ...]
+ *     lines:       [{ id, name, zh, points, note }, ...]   every line that scored, base first, in LINES order
+ *     total:       the hand's points: the sum of lines, before any dealer bonus
+ *     included:    [{ id, name, zh, points, by, byName }, ...]   lines that applied but were not counted again,
+ *                  because line `by` includes or replaces them
+ *     dealerBonus: the bonus on top of total for a payer who owes it (0 if nobody does)
+ *     payments:    [{ who: 'discarder' | 'each' | 'dealer' | 'others', count, amount, bonus }, ...]
+ *                  amount is what each of `count` players pays, bonus included
+ *     collects:    what the winner receives in all
+ *   }
+ *
+ * The stacking rules, and the readings agreed where the rules file is silent, are in docs/DECISIONS.md.
+ * Every rule here has a test in tests/scoring-tests.js. Run ./tests/run-tests.sh after any change.
  */
 (function (root) {
   'use strict';
@@ -73,6 +98,7 @@
   const isDragon = t => DRAGONS.includes(t);
   const num = t => +t[0];
 
+  /* Counts the sets by kind and says which of the two winning shapes the hand has, if either. */
   function shape(sets) {
     const c = { chow: 0, peng: 0, kong: 0, pair: 0 };
     sets.forEach(s => c[s.kind]++);
@@ -81,7 +107,10 @@
     return c;
   }
 
-  /* Is the winning tile the only tile that could finish the hand, judged by the shape it completes? */
+  /*
+   * Is the winning tile the only tile that could finish the hand, judged by the shape it completes?
+   * True for the pair, the middle of a chow, the 3 of 1-2-3 and the 7 of 7-8-9. The rest of the hand is not analysed.
+   */
   function isSingle(hand) {
     const w = hand.win;
     if (!w) return false;
@@ -121,6 +150,10 @@
     return E;
   }
 
+  /*
+   * Scores a regular hand. Works through the point tables in the order of the rules file. Each section calls
+   * add() for a line that scores and drop() for a line that applies but is folded into another.
+   */
   function score(hand, settings) {
     const set = Object.assign({}, DEFAULTS, settings || {});
     const errors = validate(hand);
@@ -232,6 +265,7 @@
     if (suits.size === 1) add(anyHonor ? 'halfflush' : 'fullflush');
 
     /* ---- minimum hand ---- */
+    // If everything except the base comes to exactly 1 point, that point is replaced by the 5-point minimum hand.
     const others = Object.keys(got).filter(id => id !== 'base');
     if (others.reduce((a, id) => a + got[id].points, 0) === 1) {
       const id = others[0];
@@ -254,6 +288,13 @@
     return finish(h, set, got, [], hand.count === 8 ? 3 : 1, set.flowerDealer);
   }
 
+  /*
+   * Turns the scored lines into the result object and works out who pays.
+   * payers: 3 = every other player pays (self-draw, eight flowers); 1 = one player pays (discard, seven flowers).
+   * withBonus: false = no dealer bonus at all (flower wins, unless the setting adds it).
+   * The dealer bonus is 1 + 2 x (hands already held). If the dealer wins, every payer adds it. If a non-dealer
+   * wins, only the dealer adds it, and only if the dealer is one of the payers.
+   */
   function finish(hand, set, got, dropped, payers, withBonus) {
     const lines = Object.keys(LINES).filter(id => got[id]).map(id => ({ id, name: LINES[id][1], zh: LINES[id][2], points: got[id].points, note: got[id].note }));
     const total = lines.reduce((a, l) => a + l.points, 0);

@@ -263,6 +263,29 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 <script src="scoring.js"></script>
 <script>
+/*
+ * Mojangles interface. The scoring itself is in scoring.js; this script is only the screens.
+ *
+ * HOW IT WORKS
+ *   - One object, S, holds everything the app knows: the screen showing, the hand, the settings, any open pop-up.
+ *   - Each screen is a function (vPad, vWin, ...) that returns that screen as HTML text, built from S.
+ *   - render() redraws the whole screen from S. Nothing on screen is ever updated piecemeal.
+ *   - Every button carries a data-a attribute naming an action. One click handler looks the name up in the
+ *     table A, runs it (the action changes S), then calls render().
+ *
+ * ORDER OF THIS SCRIPT
+ *   constants -> state -> hand logic -> scoring -> pieces -> screens -> overlays -> render and actions -> start-up
+ *
+ * NAMES USED THROUGHOUT
+ *   A tile is text: '5c' (5 of characters), '5d' dots, '5b' bamboo, or one honor character such as '東'.
+ *   A set is { kind: 'pair' | 'chow' | 'peng' | 'kong', conc: true if concealed, tiles: [...] }.
+ *   Suit codes: c, d, b for the three suits, w for winds, g for dragons.
+ *
+ * See README.md for how to add a button or a screen, and docs/DECISIONS.md for why the iPhone code is as it is.
+ */
+
+/* ---------- constants ---------- */
+// Small drawings used on tiles and buttons.
 const DOT = '<svg class="dot" aria-hidden="true" viewBox="0 0 10 10" fill="none" stroke="currentColor"><circle cx="5" cy="5" r="4" stroke-width="1.4"></circle><circle cx="5" cy="5" r="1.4" fill="currentColor" stroke="none"></circle></svg>';
 const BAM = '<svg class="bam" aria-hidden="true" viewBox="0 0 24 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 2.5h20a1 1 0 0 1 0 2v3a1 1 0 0 1 0 2H2a1 1 0 0 1 0-2v-3a1 1 0 0 1 0-2z"></path><path d="M12 2.5v7"></path></svg>';
 const DOTBIG = '<svg aria-hidden="true" width="28" height="28" viewBox="0 0 22 22" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="9.5" stroke-width="2"></circle><circle cx="11" cy="11" r="5.5" stroke-width="1.5"></circle><circle cx="11" cy="11" r="2" fill="currentColor" stroke="none"></circle></svg>';
@@ -274,16 +297,33 @@ const CHEV = up => `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 
 const WINDS = ['東', '南', '西', '北'], DRAGONS = ['中', '發', '白'];
 const NAME = { c: 'characters', d: 'dots', b: 'bamboo', '東': 'East wind', '南': 'South wind', '西': 'West wind', '北': 'North wind', '中': 'Red dragon', '發': 'Green dragon', '白': 'White dragon' };
 const LET = { '東': 'E', '南': 'S', '西': 'W', '北': 'N', '中': 'R', '發': 'G', '白': 'W' };
+// [suit code, corner letter, symbol, name]
 const SUITS = [['c', 'C', '萬', 'Chars'], ['d', 'D', DOTBIG, 'Dots'], ['b', 'B', BAMBIG, 'Bams'], ['w', 'W', '東', 'Winds'], ['g', 'Dr', '中', 'Dragons']];
+// [kind, name, number of tiles]
 const KINDS = [['pair', 'Pair', 2], ['chow', 'Chow', 3], ['peng', 'Peng', 3], ['kong', 'Kong', 4]];
+// Default settings. The first four are house rules passed to the engine; labels and payFirst only change the display.
 const DEF = { base: 3, pengExposed: true, flowerBase: false, flowerDealer: false, labels: false, payFirst: true };
 
+/* ---------- state ---------- */
+/*
+ * freshHand() is everything about one hand:
+ *   sets     the sets added so far
+ *   P        the pad's current choice: kind, conc, suit, key (the tile button pressed, or null), edit (index of the
+ *            set being replaced, or null)
+ *   win      { s: set index, t: tile index } of the winning tile, or null
+ *   how      'discard' | 'self'          flowers  0 to 7          spec  special wins ticked
+ *   dealer   'winner' | 'discarder' | 'other'                     run   hands the dealer has already held
+ *   fw       7 or 8, the choice on the Flower win screen          open  is the "did not count" list open
+ * S adds: screen (which screen is showing), ov (the open pop-up, or null), from (where Settings was opened from),
+ * set (the settings, saved on the device under the name 'mj-settings').
+ */
 const freshHand = () => ({ sets: [], P: { kind: 'chow', conc: true, suit: 'c', key: null, edit: null }, win: null, how: 'discard', flowers: 0, spec: [], dealer: 'other', run: 0, fw: 7, open: false });
 let S = Object.assign({ screen: 'title', ov: null, from: 'pad', set: { ...DEF } }, freshHand());
 try { Object.assign(S.set, JSON.parse(localStorage.getItem('mj-settings') || '{}')); } catch (e) {}
 const saveSet = () => { try { localStorage.setItem('mj-settings', JSON.stringify(S.set)); } catch (e) {} };
 
 /* ---------- hand logic ---------- */
+// What may still be added to the hand. The pad greys out anything these refuse, so an impossible hand cannot be entered.
 const honor = t => t.length === 1;
 const suitOf = t => honor(t) ? (WINDS.includes(t) ? 'w' : 'g') : t[1];
 const tileName = t => honor(t) ? NAME[t] : `${t[0]} of ${NAME[t[1]]}`;
@@ -292,8 +332,10 @@ function setName(s) {
   if (s.kind === 'chow') return `${k} of ${s.tiles.map(x => x[0]).join(', ')} ${NAME[t[1]]}`;
   return `${k} of ${honor(t) ? NAME[t].toLowerCase() : t[0] + ' ' + NAME[t[1]]}`;
 }
+// The hand without the set being replaced, so that set's own tiles do not block its replacement.
 const baseSets = () => S.sets.filter((_, i) => i !== S.P.edit);
 function struct(sets) { const c = { chow: 0, peng: 0, kong: 0, pair: 0 }; sets.forEach(s => c[s.kind]++); return c; }
+// okPartial: could this still grow into a winning hand? complete: is it one? Both allow five sets and a pair, or eight pairs.
 const okPartial = c => (c.chow + c.peng + c.kong <= 5 && c.pair <= 1) || (c.chow === 0 && c.kong === 0 && c.peng <= 1 && c.pair <= 7);
 const complete = c => (c.chow + c.peng + c.kong === 5 && c.pair === 1) || (c.chow === 0 && c.kong === 0 && c.peng === 1 && c.pair === 7);
 const eightPairs = c => c.pair === 7 && c.peng === 1;
@@ -308,11 +350,13 @@ function tilesFor(kind, suit, key) {
 }
 const pending = () => tilesFor(S.P.kind, S.P.suit, S.P.key);
 const handDone = () => complete(struct(S.sets)) && S.P.edit == null && S.P.key == null;
+// After a set is added or removed, the chosen kind may no longer fit. Move the pad to one that does.
 function fixKind() {
   if (canKind(S.P.kind)) return;
   const k = ['chow', 'peng', 'kong', 'pair'].find(x => canKind(x));
   if (k) { S.P.kind = k; S.P.key = null; if (k === 'chow' && (S.P.suit === 'w' || S.P.suit === 'g')) S.P.suit = 'c'; }
 }
+// Used only to word the status line on The win screen. The engine makes its own decision for scoring.
 function isSingle(w) {
   const s = S.sets[w.s];
   if (s.kind === 'pair') return true;
@@ -330,6 +374,7 @@ function winText(w) {
 
 /* ---------- scoring: the engine in scoring.js does the work ---------- */
 const E = MojanglesScoring;
+// The explanation shown when a scoring line is tapped on the Result screen. One entry per line id in scoring.js.
 const RULE_TEXT = {
   base: 'Every regular win starts with the base. It is a house setting; change it in Settings.',
   conc: 'No exposed sets, won on a discard. A concealed kong does not break a concealed hand.',
@@ -389,6 +434,7 @@ const dealerIn = () => S.how === 'self' || S.dealer !== 'other';
 const ord = n => ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'][n] || (n + 1) + 'th';
 
 /* ---------- pieces ---------- */
+// One tile. cls adds styles ('won', 'dash'); attrs and tag make it a button where it can be tapped.
 function tile(t, cls = '', attrs = '', tag = 'span') {
   const inner = honor(t) ? `<span class="n">${t}</span>` : `<span class="n">${t[0]}</span>${t[1] === 'c' ? '<i class="wan">萬</i>' : t[1] === 'd' ? DOT : BAM}`;
   return `<${tag} class="t ${honor(t) ? 'h s-h' : 's-' + t[1]} ${cls}" ${attrs}>${inner}</${tag}>`;
@@ -396,6 +442,7 @@ function tile(t, cls = '', attrs = '', tag = 'span') {
 function bar(title, back, tools = true) {
   return `<div class="bar">${back ? `<button class="rb" data-a="back" aria-label="Back">${BACK}</button>` : ''}<h1>${title}</h1>${tools ? `<button class="rb i" data-a="tour" aria-label="How this screen works">i</button><button class="rb" data-a="menu" aria-label="More">${MORE}</button>` : ''}</div>`;
 }
+// The hand as rows of tiles. max and min are the largest and smallest tile sizes; fitAll() picks the largest that fits.
 function handView(max, min, mode) {
   // mode: 'tray' (tap a set), 'pick' (tap the winning tile), 'show'
   let items = S.sets.map((s, i) => ({ s, i }));
@@ -418,6 +465,7 @@ function handView(max, min, mode) {
 }
 
 /* ---------- screens ---------- */
+// One function per screen. Each returns HTML text. Element ids (#tray, #how, ...) are the targets of the tours below.
 function vTitle() {
   return `<button class="title" data-a="start" aria-label="Mojangles, Mahjong Score Calculator. Tap to start">${document.getElementById('splash').innerHTML}<small>Tap to start</small></button>`;
 }
@@ -475,6 +523,7 @@ function vDealer() {
   <div><div class="kv"><span>Won by</span><span>${S.how === 'self' ? 'Self-draw (自摸)' : 'Discard (放槍)'}</span></div><div class="kv"><span>Flowers (花)</span><span>${S.flowers}</span></div><div class="kv"><span>Special</span><span>${sp}</span></div><div class="kv"><span>Dealer bonus</span><span>${b1}, ${b2}</span></div></div></div>
   <button class="cta" data-a="next">Score</button></div>`;
 }
+// Result screen, top card, when the setting "Result leads with the payout" is off: the payment shown under the hand's points.
 function payout(total) {
   const b = bonus();
   if (S.how === 'self') {
@@ -486,10 +535,12 @@ function payout(total) {
 }
 const pts = n => `<span class="pts">${Math.abs(parseInt(n, 10)) === 1 ? 'pt' : 'pts'}</span>`;
 const cells = arr => arr.map(([a, b, c, k]) => `<div class="cell ${k ? 'k' : ''}"><div class="a">${a}</div><div class="b">${b}${pts(b)}</div><div class="c">${c}</div></div>`).join('');
+// Result screen, top card: either one large number (o.big) or two side by side (o.duo), then a row of small boxes (o.sub).
 function lead(o) {
   const top = o.big != null ? `<div class="hero"><div class="big">${o.big}${pts(o.big)}</div><div><div class="who">${o.who}</div></div></div>` : `<div class="duo">${o.duo.map(([n, who]) => `<div><div class="big">${n}${pts(n)}</div><div class="who">${who}</div></div>`).join('')}</div>`;
   return `${top}<div class="cells sub c${o.sub.length}">${cells(o.sub)}</div>`;
 }
+// Result screen, top card, when the payout leads (the default). Picks the layout for each way of paying.
 function payLead(total) {
   const b = bonus(), hand = ['Hand', total, 'before the dealer bonus'];
   if (S.how === 'self') {
@@ -499,6 +550,7 @@ function payLead(total) {
   const db = S.dealer === 'other' ? ['Dealer bonus', 0, 'neither player was the dealer'] : ['Dealer bonus', '+' + b, `the ${S.dealer} was the dealer, ${ord(S.run)} hand`];
   return lead({ big: total + (S.dealer === 'other' ? 0 : b), who: 'The discarder pays<br>the winner', sub: [hand, db] });
 }
+// The "How it adds up" card: every scoring line, the total, and the lines that did not count.
 function linesCard(r, totalLabel) {
   const inc = r.included, n = inc.length;
   const skip = n ? `<div class="skip"><button data-a="open" aria-expanded="${S.open}"><span>${n} line${n > 1 ? 's' : ''} did not count</span>${CHEV(S.open)}</button>${S.open ? inc.map(l => `<div class="row"><span><s>${l.name} (${l.zh})</s><br>${l.by === 'min' ? 'Replaced by the minimum hand' : 'Part of ' + l.byName}</span><s>${l.points}</s></div>`).join('') : ''}</div>` : '';
@@ -561,6 +613,7 @@ function vSettings() {
 }
 
 /* ---------- overlays ---------- */
+// The tour for each screen: [what to spotlight, heading, text]. Opened by the "i" button.
 const TOURS = {
   pad: [['#tray', 'Your hand', 'Each set appears here as you add it. <b>Shaded</b> sets are concealed. <b>Unshaded</b> sets are exposed. A <b>dashed</b> set is not added yet. Tap any set to change or remove it.'],
     ['#seg', 'Concealed or exposed', 'Concealed: you drew every tile yourself. Exposed: laid down using a discard. Set this before you add the set.'],
@@ -578,6 +631,7 @@ const TOURS = {
     ['#lines', 'How it adds up', 'Every line that counted. Tap a line to read its rule.']],
 };
 TOURS.fresult = TOURS.result;
+// Whatever is open on top of the screen, chosen by S.ov.t: menu, reset, base, rule, set or tour.
 function vOverlay() {
   const o = S.ov; if (!o) return '';
   if (o.t === 'menu') {
@@ -605,12 +659,14 @@ function vOverlay() {
 /* ---------- render ---------- */
 const VIEWS = { title: vTitle, pad: vPad, win: vWin, dealer: vDealer, result: vResult, flower: vFlower, fresult: vFResult, settings: vSettings };
 const phone = document.getElementById('phone');
+// Shrinks the tiles in each hand, one size at a time, until the hand fits its box.
 function fitAll() {
   phone.querySelectorAll('[data-fit]').forEach(el => {
     const [max, min] = el.dataset.fit.split(',').map(Number);
     for (let w = max; w >= min; w--) { el.style.fontSize = w + 'px'; if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) break; }
   });
 }
+// Positions the tour's spotlight over its target and the text card above or below it.
 function placeTour() {
   if (!S.ov || S.ov.t !== 'tour') return;
   const tgt = phone.querySelector(TOURS[S.screen][S.ov.i][0]), spot = document.getElementById('spot'), card = document.getElementById('tourcard');
@@ -634,7 +690,9 @@ function render() {
   phone.innerHTML = VIEWS[S.screen]() + vOverlay();
   fitAll(); placeTour();
 }
+// Any change to the sets makes the winning tile stale, so it is cleared and must be tapped again.
 const touched = () => { S.win = null; S.open = false; };
+/* The actions. Each is named by a button's data-a attribute and receives that button's other data- values as d. */
 const A = {
   start() {
     // An iPhone home-screen app fixes its status-bar colour from the first screen drawn. Reloading straight into the app gives the light bar.
@@ -685,6 +743,7 @@ const A = {
   tournext() { S.ov.i++; },
   tourback() { S.ov.i--; },
 };
+// The one click handler: find the pressed button's action, run it, redraw.
 phone.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
   const keep = S.ov && ['set'].includes(S.ov.t) && ['tokong', 'topeng', 'flip'].includes(el.dataset.a);
@@ -693,16 +752,20 @@ phone.addEventListener('click', e => {
   render();
 });
 window.addEventListener('resize', () => { fitAll(); placeTour(); });
+/* ---------- start-up ---------- */
 function start(data) {
   if (data && data.S) S = data.S;
   try { if (sessionStorage.getItem('mj-skip-splash')) { sessionStorage.removeItem('mj-skip-splash'); S.screen = 'pad'; } } catch (e) {}
   render();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitAll(); placeTour(); });
 }
+// These two lines only matter when the app is previewed as a Claude artifact, where they keep the hand across reloads. Elsewhere they just call start().
 window.claude?.hot?.snapshot?.(() => ({ S }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
+// Offline support (sw.js). Skipped when the file is opened straight from disk.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// A handle for the tests (tests/ui-tests.js) and for looking at the state from a browser console.
 window.__mj = { get S() { return S; }, A, render, score, flowerScore };
 </script>
 </body>

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mojangles scoring tests</title>
+<!-- The scoring tests as a readable page. The cases and the runner are in scoring-tests.js; this file only displays them. Works opened straight from disk. -->
 <style>
   body { font: 15px/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #18211F; background: #ECF5F7; margin: 0; padding: 24px max(16px, env(safe-area-inset-left)); }
   main { max-width: 860px; margin: 0 auto; }
@@ -27,25 +28,25 @@
 <body>
 <main>
 <h1>Mojangles scoring tests</h1>
-<p class="key">Each card is one hand. Brackets [ ] mark an exposed set; no brackets means concealed. The star follows the winning tile. c = characters, d = dots, b = bamboo. A green edge means the engine's answer matches the answer worked out by hand from the rules file.</p>
+<p class="key">Each card is one hand. Brackets [ ] mark an exposed set; no brackets means concealed. The star follows the winning tile. c = characters, d = dots, b = bamboo. A green edge means the engine's answer matches the answer worked out by hand from the rules file. The full report, with the coverage table, is docs/TEST-REPORT.md.</p>
 <div id="out"></div>
 </main>
-<script src="scoring.js"></script>
+<script src="../scoring.js"></script>
 <script src="scoring-tests.js"></script>
 <script>
-  const T = MojanglesTests, res = T.run(), fails = res.filter(x => !x.pass).length;
+  const T = MojanglesTests, res = T.run(), fails = res.filter(x => !x.pass).length, gaps = T.coverage(res).filter(c => !c.ok);
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const SPEC = { lastdraw: 'last draw', repl: 'replacement tile', lastdisc: 'last discard', rob: 'robbed a kong' };
   function meta(o) {
     const m = [];
-    if (o.count) { if (o.dealer) m.push('dealer: ' + o.dealer); }
+    if (o.count) { if (o.dealer) m.push('dealer: ' + (o.dealer === 'payer' ? 'holds the eighth flower' : o.dealer)); }
     else { m.push(o.self ? 'Self-draw' : 'Discard'); m.push((o.f || 0) + ' flower' + (o.f === 1 ? '' : 's')); m.push('dealer: ' + (o.dealer || (o.self ? 'another player' : 'not involved'))); }
     if (o.run) m.push('hands already held: ' + o.run);
     (o.spec || []).forEach(s => m.push(SPEC[s]));
     if (o.set && Object.keys(o.set).length) m.push('settings: ' + JSON.stringify(o.set));
     return m.join(' · ');
   }
-  let html = `<div class="sum ${fails ? 'no' : 'ok'}">${res.length - fails} of ${res.length} passed</div>`, group = '';
+  let html = `<div class="sum ${fails || gaps.length ? 'no' : 'ok'}">${res.length - fails} of ${res.length} passed${gaps.length ? '; no full coverage for: ' + esc(gaps.map(c => c.name).join(', ')) : '; every scoring line is covered'}</div>`, group = '';
   res.forEach(x => {
     if (x.group !== group) { group = x.group; html += `<h2>${esc(group)}</h2>`; }
     let body;
@@ -57,7 +58,7 @@
         + `</table><div class="meta">Pays: ${esc(T.payText(x.r.payments))}${x.r.dealerBonus ? ', including a dealer bonus of ' + x.r.dealerBonus : ''}. Winner collects ${x.r.collects}.</div>`;
       if (!x.pass) body += `<div class="bad">${x.bad ? 'This hand should have been refused.' : 'Expected ' + esc(JSON.stringify(x.want)) + ', paying ' + esc(JSON.stringify(x.pay))}</div>`;
     }
-    html += `<div class="case ${x.pass ? '' : 'fail'}"><div class="name">${esc(x.name)}</div><div class="hand">${esc(x.hand)}</div><div class="meta">${esc(meta(x.opts))}</div>${body}</div>`;
+    html += `<div class="case ${x.pass ? '' : 'fail'}"><div class="name">${x.n}. ${esc(x.name)}</div><div class="hand">${esc(x.hand)}</div><div class="meta">${esc(meta(x.opts))}</div>${body}</div>`;
   });
   document.getElementById('out').innerHTML = html;
 </script>
